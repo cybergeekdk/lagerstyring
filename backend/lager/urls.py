@@ -6,5 +6,7 @@ from . import views
 urlpatterns = [
     path("login/", obtain_auth_token, name="api-login"),
     path("mig/", views.mig, name="api-mig"),
+    path("varer/", views.alle_varer, name="alle-varer"),
     path("varer/<str:kode>/", views.vare_efter_kode, name="vare-efter-kode"),
+    path("udtag/", views.udtag, name="udtag"),
 ]

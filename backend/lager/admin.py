@@ -4,8 +4,22 @@ from django.contrib import admin
 from django.http import HttpResponse
 from django.utils.html import format_html
 
-from .models import Vare
+from .models import Udtag, Vare
 from .qr import etiketter_pdf, qr_png
+
+
+class UdtagInline(admin.TabularInline):
+    model = Udtag
+    extra = 0
+    fields = ("tidspunkt", "antal", "bruger")
+    readonly_fields = fields
+    can_delete = False
+    show_change_link = False
+    max_num = 0
+    verbose_name_plural = "Seneste udtag"
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("bruger")
 
 
 @admin.register(Vare)
@@ -26,6 +40,7 @@ class VareAdmin(admin.ModelAdmin):
         "opdateret",
     )
     actions = ["print_etiketter"]
+    inlines = [UdtagInline]
 
     @admin.display(description="QR-kode")
     def qr_kode(self, obj):
@@ -42,6 +57,21 @@ class VareAdmin(admin.ModelAdmin):
         svar = HttpResponse(pdf, content_type="application/pdf")
         svar["Content-Disposition"] = 'inline; filename="qr-etiketter.pdf"'
         return svar
+
+
+@admin.register(Udtag)
+class UdtagAdmin(admin.ModelAdmin):
+    list_display = ("tidspunkt", "vare", "antal", "bruger")
+    list_filter = ("bruger", "tidspunkt")
+    search_fields = ("vare__navn", "vare__kode")
+    date_hierarchy = "tidspunkt"
+    list_select_related = ("vare", "bruger")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 admin.site.site_header = "Lagerstyring"

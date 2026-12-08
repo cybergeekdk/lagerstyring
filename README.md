@@ -1,6 +1,6 @@
 # Lagerstyring
 
-Simpel lagerstyring: scan en QR-kode med mobilen og se varens navn og antal.
+Simpel lagerstyring: alle varer ligger på mobilen, og man scanner en QR-kode, når man tager en vare fra hylden.
 Varer oprettes og rettes på en admin-hjemmeside (Django).
 
 - `backend/` – Django med admin-side og et lille API
@@ -46,7 +46,14 @@ Log ind i appen med:
   (find IP'en på Mac med `ipconfig getifaddr en0`, på Windows med `ipconfig`)
 - **Brugernavn og adgangskode:** en bruger fra Django admin
 
-Peg kameraet mod en etiket, så vises varens navn og antal.
+### Sådan virker appen
+- **Alle varer hentes automatisk ned på telefonen**, når appen starter, hvert minut og når du åbner den igen. Tryk på linjen øverst, eller træk ned i varelisten, for at hente med det samme.
+- **Scan** en vare, når du tager den fra hylden. Vælg antal og tryk "Tag". Antallet trækkes fra lageret, og udtaget logges med bruger og tidspunkt.
+- **Uden net** virker scanning stadig ud fra de gemte varer. Udtag gemmes på telefonen og sendes automatisk, når der er forbindelse igen. Det samme udtag tælles aldrig to gange.
+- Hvis serveren afviser et udtag (fx ikke nok på lager), vises det øverst i appen.
+- **Varer**-fanen viser alle varer med antal og kan søge efter navn, kode eller placering.
+
+I admin kan du se alle udtag under **Udtag**, og de seneste udtag på hver vare.
 
 ## API
 
@@ -55,7 +62,9 @@ Alle kald undtagen login kræver headeren `Authorization: Token <token>`.
 | Metode | Sti | Beskrivelse |
 |---|---|---|
 | POST | `/api/login/` | `{"username", "password"}` → `{"token"}` |
+| GET | `/api/varer/` | Alle varer |
 | GET | `/api/varer/<kode>/` | Varen med koden (navn, antal, placering, beskrivelse) eller 404 |
+| POST | `/api/udtag/` | `{"kode", "antal", "klient_id", "tidspunkt"?}` trækker fra lageret. Samme `klient_id` tælles kun én gang. 409 hvis der ikke er nok |
 | GET | `/api/mig/` | Hvem er logget ind |
 
 ## Tests

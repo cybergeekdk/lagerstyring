@@ -3,25 +3,19 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 
-import {
-  hentGemtServer,
-  hentSession,
-  IkkeLoggetInd,
-  login,
-  logud,
-  Session,
-  slaaOp,
-  Vare,
-} from './src/api';
+import { hentGemtServer, hentSession, login, logud, Session, Vare } from './src/api';
+import { useLager } from './src/lager';
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -37,7 +31,7 @@ export default function App() {
     indhold = <LoginSkaerm onLogin={setSession} />;
   } else {
     indhold = (
-      <ScanSkaerm
+      <Hovedskaerm
         session={session}
         onLogud={async () => {
           await logud();
@@ -123,30 +117,84 @@ function LoginSkaerm({ onLogin }: { onLogin: (s: Session) => void }) {
 type Resultat =
   | { type: 'vare'; vare: Vare }
   | { type: 'ukendt'; kode: string }
-  | { type: 'fejl'; besked: string };
+  | { type: 'taget'; vare: Vare; antal: number };
 
-function ScanSkaerm({ session, onLogud }: { session: Session; onLogud: () => void }) {
+type Lager = ReturnType<typeof useLager>;
+
+function Hovedskaerm({ session, onLogud }: { session: Session; onLogud: () => void }) {
+  const lager = useLager(session, onLogud);
+  const [fane, setFane] = useState<'scan' | 'varer'>('scan');
+
+  if (!lager.klar) return <ActivityIndicator style={{ flex: 1 }} />;
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Statuslinje lager={lager} onLogud={onLogud} />
+      {lager.afviste.length > 0 && (
+        <Pressable style={styles.afvist} onPress={lager.ryd}>
+          <Text style={styles.afvistTitel}>Nogle udtag blev afvist af serveren:</Text>
+          {lager.afviste.map((a, i) => (
+            <Text key={i} style={styles.afvistTekst}>
+              {a}
+            </Text>
+          ))}
+          <Text style={styles.afvistLuk}>Tryk for at lukke</Text>
+        </Pressable>
+      )}
+      <View style={{ flex: 1 }}>
+        {fane === 'scan' ? <ScanSkaerm lager={lager} /> : <VareListe lager={lager} />}
+      </View>
+      <View style={styles.faner}>
+        <Fane tekst="Scan" aktiv={fane === 'scan'} onPress={() => setFane('scan')} />
+        <Fane
+          tekst={`Varer (${lager.varer.length})`}
+          aktiv={fane === 'varer'}
+          onPress={() => setFane('varer')}
+        />
+      </View>
+    </View>
+  );
+}
+
+function Statuslinje({ lager, onLogud }: { lager: Lager; onLogud: () => void }) {
+  let tekst: string;
+  if (lager.synkroniserer) tekst = 'Henter varer…';
+  else if (lager.offline) tekst = 'Ingen forbindelse – bruger gemte varer';
+  else if (lager.synkroniseret) tekst = `Opdateret ${klokken(lager.synkroniseret)}`;
+  else tekst = 'Ikke hentet endnu';
+  if (lager.ventende) tekst += ` · ${lager.ventende} udtag venter`;
+
+  return (
+    <View style={styles.status}>
+      <Pressable onPress={lager.synkroniser} style={{ flex: 1 }}>
+        <Text style={[styles.statusTekst, lager.offline && { color: '#c62828' }]}>{tekst}</Text>
+      </Pressable>
+      <Pressable onPress={onLogud}>
+        <Text style={styles.logudTekst}>Log ud</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function klokken(iso: string) {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  const idag = new Date().toDateString() === d.toDateString();
+  return idag
+    ? `kl. ${p(d.getHours())}:${p(d.getMinutes())}`
+    : `${d.getDate()}/${d.getMonth() + 1} kl. ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function ScanSkaerm({ lager }: { lager: Lager }) {
   const [tilladelse, bedOmTilladelse] = useCameraPermissions();
   const [resultat, setResultat] = useState<Resultat | null>(null);
-  const [henter, setHenter] = useState(false);
   const laast = useRef(false);
 
-  async function scannet(data: string) {
+  function scannet(data: string) {
     if (laast.current) return;
     laast.current = true;
-    setHenter(true);
-    try {
-      const vare = await slaaOp(session, data);
-      setResultat(vare ? { type: 'vare', vare } : { type: 'ukendt', kode: data });
-    } catch (e) {
-      if (e instanceof IkkeLoggetInd) {
-        onLogud();
-        return;
-      }
-      setResultat({ type: 'fejl', besked: (e as Error).message });
-    } finally {
-      setHenter(false);
-    }
+    const vare = lager.find(data);
+    setResultat(vare ? { type: 'vare', vare } : { type: 'ukendt', kode: data });
   }
 
   function scanIgen() {
@@ -165,73 +213,179 @@ function ScanSkaerm({ session, onLogud }: { session: Session; onLogud: () => voi
     );
   }
 
+  if (resultat?.type === 'vare') {
+    // Vis altid det nyeste antal fra den lokale liste
+    const vare = lager.find(resultat.vare.kode) ?? resultat.vare;
+    return (
+      <UdtagVisning
+        vare={vare}
+        onTag={async (antal) => {
+          await lager.tag(vare, antal);
+          setResultat({ type: 'taget', vare, antal });
+        }}
+        onAnnuller={scanIgen}
+      />
+    );
+  }
+
+  if (resultat) {
+    return (
+      <View style={styles.center}>
+        {resultat.type === 'taget' ? (
+          <>
+            <Text style={styles.flueben}>✓</Text>
+            <Text style={styles.varenavn}>
+              {resultat.antal} × {resultat.vare.navn}
+            </Text>
+            <Text style={styles.tekst}>
+              er registreret. Der er nu {lager.find(resultat.vare.kode)?.antal ?? '?'} tilbage.
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.varenavn}>Ukendt vare</Text>
+            <Text style={styles.tekst}>
+              Ingen vare har koden nedenfor. Hvis den lige er oprettet i admin, så tryk på
+              linjen øverst for at hente varerne igen.
+            </Text>
+            <Text style={styles.kode}>{resultat.kode}</Text>
+          </>
+        )}
+        <Knap tekst="Scan næste" onPress={scanIgen} />
+      </View>
+    );
+  }
+
   return (
     <View style={{ flex: 1 }}>
-      {resultat === null ? (
-        <View style={{ flex: 1 }}>
-          <CameraView
-            style={StyleSheet.absoluteFill}
-            facing="back"
-            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-            onBarcodeScanned={henter ? undefined : (r) => scannet(r.data)}
-          />
-          <View style={styles.overlay} pointerEvents="none">
-            <View style={styles.ramme} />
-            <Text style={styles.overlayTekst}>
-              {henter ? 'Slår op…' : 'Peg kameraet mod en QR-kode'}
-            </Text>
-          </View>
-        </View>
+      <CameraView
+        style={StyleSheet.absoluteFill}
+        facing="back"
+        barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+        onBarcodeScanned={(r) => scannet(r.data)}
+      />
+      <View style={styles.overlay} pointerEvents="none">
+        <View style={styles.ramme} />
+        <Text style={styles.overlayTekst}>Scan varen du tager fra hylden</Text>
+      </View>
+    </View>
+  );
+}
+
+function UdtagVisning({
+  vare,
+  onTag,
+  onAnnuller,
+}: {
+  vare: Vare;
+  onTag: (antal: number) => void;
+  onAnnuller: () => void;
+}) {
+  const [antal, setAntal] = useState(1);
+  const [sender, setSender] = useState(false);
+  const ingen = vare.antal <= 0;
+  const forMange = antal > vare.antal;
+
+  return (
+    <View style={styles.center}>
+      <Text style={styles.varenavn}>{vare.navn}</Text>
+      {vare.placering ? <Text style={styles.tekst}>Placering: {vare.placering}</Text> : null}
+      <Text style={styles.antalLabel}>På lager</Text>
+      <Text style={[styles.antal, ingen && { color: '#c62828' }]}>{vare.antal}</Text>
+      {ingen ? (
+        <Text style={styles.fejl}>Varen er ikke på lager.</Text>
       ) : (
-        <ResultatVisning resultat={resultat} onScanIgen={scanIgen} />
+        <>
+          <Text style={styles.antalLabel}>Hvor mange tager du?</Text>
+          <View style={styles.stepper}>
+            <Pressable
+              style={styles.stepKnap}
+              onPress={() => setAntal((a) => Math.max(1, a - 1))}
+            >
+              <Text style={styles.stepTekst}>−</Text>
+            </Pressable>
+            <Text style={styles.stepAntal}>{antal}</Text>
+            <Pressable
+              style={styles.stepKnap}
+              onPress={() => setAntal((a) => Math.min(vare.antal, a + 1))}
+            >
+              <Text style={styles.stepTekst}>+</Text>
+            </Pressable>
+          </View>
+          <Knap
+            tekst={`Tag ${antal} stk.`}
+            onPress={() => {
+              setSender(true);
+              onTag(antal);
+            }}
+            deaktiveret={forMange || sender}
+          />
+        </>
       )}
-      <Pressable style={styles.logud} onPress={onLogud}>
-        <Text style={styles.logudTekst}>Log ud</Text>
+      <Pressable onPress={onAnnuller} style={{ marginTop: 16, padding: 8 }}>
+        <Text style={styles.logudTekst}>{ingen ? 'Scan næste' : 'Annullér'}</Text>
       </Pressable>
     </View>
   );
 }
 
-function ResultatVisning({
-  resultat,
-  onScanIgen,
-}: {
-  resultat: Resultat;
-  onScanIgen: () => void;
-}) {
+function VareListe({ lager }: { lager: Lager }) {
+  const [soeg, setSoeg] = useState('');
+  const q = soeg.trim().toLowerCase();
+  const data = q
+    ? lager.varer.filter(
+        (v) =>
+          v.navn.toLowerCase().includes(q) ||
+          v.kode.toLowerCase().includes(q) ||
+          v.placering.toLowerCase().includes(q),
+      )
+    : lager.varer;
+
   return (
-    <View style={styles.center}>
-      {resultat.type === 'vare' && (
-        <>
-          <Text style={styles.varenavn}>{resultat.vare.navn}</Text>
-          <Text style={styles.antalLabel}>På lager</Text>
-          <Text style={[styles.antal, resultat.vare.antal <= 0 && { color: '#c62828' }]}>
-            {resultat.vare.antal}
+    <View style={{ flex: 1 }}>
+      <TextInput
+        style={[styles.felt, { margin: 12, marginBottom: 4 }]}
+        value={soeg}
+        onChangeText={setSoeg}
+        placeholder="Søg efter navn, kode eller placering"
+        autoCorrect={false}
+        clearButtonMode="while-editing"
+      />
+      <FlatList
+        data={data}
+        keyExtractor={(v) => String(v.id)}
+        refreshControl={
+          <RefreshControl refreshing={lager.synkroniserer} onRefresh={lager.synkroniser} />
+        }
+        ListEmptyComponent={
+          <Text style={[styles.tekst, { marginTop: 32, color: '#777' }]}>
+            {q ? 'Ingen varer matcher.' : 'Ingen varer endnu. Træk ned for at hente.'}
           </Text>
-          {resultat.vare.placering ? (
-            <Text style={styles.tekst}>Placering: {resultat.vare.placering}</Text>
-          ) : null}
-          {resultat.vare.beskrivelse ? (
-            <Text style={styles.beskrivelse}>{resultat.vare.beskrivelse}</Text>
-          ) : null}
-          <Text style={styles.kode}>{resultat.vare.kode}</Text>
-        </>
-      )}
-      {resultat.type === 'ukendt' && (
-        <>
-          <Text style={styles.varenavn}>Ukendt vare</Text>
-          <Text style={styles.tekst}>Ingen vare har koden:</Text>
-          <Text style={styles.kode}>{resultat.kode}</Text>
-        </>
-      )}
-      {resultat.type === 'fejl' && (
-        <>
-          <Text style={styles.varenavn}>Der skete en fejl</Text>
-          <Text style={styles.fejl}>{resultat.besked}</Text>
-        </>
-      )}
-      <Knap tekst="Scan næste" onPress={onScanIgen} />
+        }
+        renderItem={({ item }) => (
+          <View style={styles.raekke}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.raekkeNavn}>{item.navn}</Text>
+              <Text style={styles.raekkeInfo}>
+                {item.placering ? `${item.placering} · ` : ''}
+                {item.kode}
+              </Text>
+            </View>
+            <Text style={[styles.raekkeAntal, item.antal <= 0 && { color: '#c62828' }]}>
+              {item.antal}
+            </Text>
+          </View>
+        )}
+      />
     </View>
+  );
+}
+
+function Fane({ tekst, aktiv, onPress }: { tekst: string; aktiv: boolean; onPress: () => void }) {
+  return (
+    <Pressable style={styles.fane} onPress={onPress}>
+      <Text style={[styles.faneTekst, aktiv && styles.faneAktiv]}>{tekst}</Text>
+    </Pressable>
   );
 }
 
@@ -301,6 +455,50 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   knapTekst: { color: '#fff', fontSize: 18, fontWeight: '600' },
-  logud: { position: 'absolute', top: 8, right: 16, padding: 8 },
+  status: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: '#ccc',
+  },
+  statusTekst: { fontSize: 14, color: '#555' },
+  afvist: { backgroundColor: '#fdecea', padding: 12 },
+  afvistTitel: { fontWeight: '700', color: '#c62828', marginBottom: 4 },
+  afvistTekst: { color: '#c62828' },
+  afvistLuk: { color: '#777', marginTop: 4, fontSize: 12 },
+  faner: {
+    flexDirection: 'row',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderColor: '#ccc',
+    paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+  },
+  fane: { flex: 1, alignItems: 'center', paddingVertical: 12 },
+  faneTekst: { fontSize: 16, color: '#777' },
+  faneAktiv: { color: '#1565c0', fontWeight: '700' },
+  stepper: { flexDirection: 'row', alignItems: 'center', marginVertical: 16 },
+  stepKnap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#e3f2fd',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepTekst: { fontSize: 32, color: '#1565c0', fontWeight: '600' },
+  stepAntal: { fontSize: 36, fontWeight: '700', minWidth: 80, textAlign: 'center' },
+  flueben: { fontSize: 72, color: '#2e7d32' },
+  raekke: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: '#ddd',
+  },
+  raekkeNavn: { fontSize: 17, fontWeight: '600' },
+  raekkeInfo: { fontSize: 13, color: '#777', marginTop: 2 },
+  raekkeAntal: { fontSize: 22, fontWeight: '700', color: '#2e7d32', marginLeft: 12 },
   logudTekst: { color: '#1565c0', fontSize: 16 },
 });

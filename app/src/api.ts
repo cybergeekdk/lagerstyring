@@ -71,6 +71,7 @@ export async function logud() {
 }
 
 export class IkkeLoggetInd extends Error {}
+export class IngenForbindelse extends Error {}
 
 export async function slaaOp(session: Session, kode: string): Promise<Vare | null> {
   let svar: Response;
@@ -89,4 +90,53 @@ export async function slaaOp(session: Session, kode: string): Promise<Vare | nul
     throw new Error(FORKERT_SERVER);
   }
   return data as Vare;
+}
+
+function auth(session: Session) {
+  return { Authorization: `Token ${session.token}` };
+}
+
+export async function hentAlleVarer(session: Session): Promise<Vare[]> {
+  let svar: Response;
+  try {
+    svar = await fetch(`${session.server}/api/varer/`, { headers: auth(session) });
+  } catch {
+    throw new IngenForbindelse('Ingen forbindelse til serveren.');
+  }
+  if (svar.status === 401 || svar.status === 403) throw new IkkeLoggetInd('Log ind igen.');
+  if (!svar.ok) throw new Error(`Serveren svarede med fejl ${svar.status}.`);
+  const data = await laesJson(svar);
+  if (!Array.isArray(data)) throw new Error(FORKERT_SERVER);
+  return data as Vare[];
+}
+
+export type UdtagData = {
+  klient_id: string;
+  kode: string;
+  antal: number;
+  tidspunkt: string;
+};
+
+export type UdtagSvar =
+  | { ok: true; vare: Vare }
+  | { ok: false; besked: string; vare?: Vare };
+
+/** Sender et udtag. Kaster IngenForbindelse hvis det skal prøves igen senere. */
+export async function sendUdtag(session: Session, udtag: UdtagData): Promise<UdtagSvar> {
+  let svar: Response;
+  try {
+    svar = await fetch(`${session.server}/api/udtag/`, {
+      method: 'POST',
+      headers: { ...auth(session), 'Content-Type': 'application/json' },
+      body: JSON.stringify(udtag),
+    });
+  } catch {
+    throw new IngenForbindelse('Ingen forbindelse til serveren.');
+  }
+  if (svar.status === 401 || svar.status === 403) throw new IkkeLoggetInd('Log ind igen.');
+  if (svar.status >= 500) throw new IngenForbindelse(`Serverfejl ${svar.status}.`);
+  const data = await laesJson(svar);
+  if (svar.ok) return { ok: true, vare: data.vare };
+  if (svar.status === 404) return { ok: false, besked: 'Varen findes ikke længere.' };
+  return { ok: false, besked: data?.fejl ?? `Afvist af serveren (${svar.status}).`, vare: data?.vare };
 }

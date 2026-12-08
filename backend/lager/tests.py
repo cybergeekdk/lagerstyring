@@ -4,7 +4,7 @@ from django.urls import reverse
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
-from .models import Vare
+from .models import Udtag, Vare
 from .qr import etiketter_pdf
 
 
@@ -62,3 +62,58 @@ class AdminTest(TestCase):
 
     def test_pdf_flere_sider(self):
         self.assertIn(b"/Count 2", etiketter_pdf(Vare.objects.all()))
+
+
+class UdtagTest(TestCase):
+    def setUp(self):
+        self.bruger = User.objects.create_user("lager", password="x")
+        self.vare = Vare.objects.create(navn="Skruer", antal=10)
+        self.client = APIClient()
+        self.client.force_authenticate(self.bruger)
+
+    def tag(self, antal, klient_id="a1"):
+        return self.client.post(
+            "/api/udtag/",
+            {"kode": self.vare.kode, "antal": antal, "klient_id": klient_id},
+            format="json",
+        )
+
+    def test_alle_varer(self):
+        r = self.client.get("/api/varer/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data[0]["kode"], self.vare.kode)
+
+    def test_udtag_traekker_fra_og_logger(self):
+        r = self.tag(3)
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.data["vare"]["antal"], 7)
+        self.vare.refresh_from_db()
+        self.assertEqual(self.vare.antal, 7)
+        u = Udtag.objects.get()
+        self.assertEqual((u.antal, u.bruger), (3, self.bruger))
+
+    def test_samme_klient_id_kun_en_gang(self):
+        self.tag(3)
+        r = self.tag(3)
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.data["allerede_registreret"])
+        self.vare.refresh_from_db()
+        self.assertEqual(self.vare.antal, 7)
+
+    def test_ikke_nok_paa_lager(self):
+        r = self.tag(11)
+        self.assertEqual(r.status_code, 409)
+        self.vare.refresh_from_db()
+        self.assertEqual(self.vare.antal, 10)
+
+    def test_ugyldigt_antal(self):
+        self.assertEqual(self.tag(0).status_code, 400)
+
+    def test_admin_viser_udtag(self):
+        self.tag(2)
+        admin_bruger = User.objects.create_superuser("admin", "a@example.com", "pw")
+        self.client.force_login(admin_bruger)
+        r = self.client.get(reverse("admin:lager_vare_change", args=[self.vare.pk]))
+        self.assertContains(r, "Seneste udtag")
+        r = self.client.get(reverse("admin:lager_udtag_changelist"))
+        self.assertEqual(r.status_code, 200)

@@ -31,3 +31,28 @@ class Vare(models.Model):
 
     def __str__(self):
         return f"{self.navn} ({self.kode})"
+
+
+class Udtag(models.Model):
+    """Registrering af at nogen har taget varer fra lageret."""
+
+    vare = models.ForeignKey(Vare, on_delete=models.CASCADE, related_name="udtag")
+    antal = models.PositiveIntegerField()
+    bruger = models.ForeignKey(
+        "auth.User", on_delete=models.SET_NULL, null=True, blank=True
+    )
+    tidspunkt = models.DateTimeField(help_text="Hvornår varen blev taget (fra telefonen).")
+    modtaget = models.DateTimeField(auto_now_add=True)
+    klient_id = models.CharField(
+        max_length=64,
+        unique=True,
+        help_text="Unikt id fra telefonen, så samme udtag ikke tælles to gange.",
+    )
+
+    class Meta:
+        ordering = ["-tidspunkt"]
+        verbose_name = "udtag"
+        verbose_name_plural = "udtag"
+
+    def __str__(self):
+        return f"{self.antal} × {self.vare.navn}"
