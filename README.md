@@ -5,6 +5,7 @@ Varer oprettes og rettes på en admin-hjemmeside (Django).
 
 - `backend/` – Django med admin-side og et lille API
 - `app/` – mobilapp (React Native med Expo) til iPhone, og senere Android fra samme kode
+- `screenshots/` – [skærmbilleder](screenshots/) af admin og app
 
 ## 1. Start backend
 
