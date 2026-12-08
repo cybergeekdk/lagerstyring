@@ -134,3 +134,18 @@ class MigTest(TestCase):
         self.assertFalse(r.data["admin"])
         self.assertEqual(len(r.data["seneste_udtag"]), 1)
         self.assertEqual(r.data["seneste_udtag"][0]["vare"], "Skruer")
+
+
+class SerienrTest(TestCase):
+    def test_serienr_i_api_og_kun_laesning(self):
+        bruger = User.objects.create_user("ole", password="x")
+        vare = Vare.objects.create(navn="Boremaskine", antal=1, serienr="SN-123")
+        c = APIClient()
+        c.force_authenticate(bruger)
+        self.assertEqual(c.get("/api/varer/").data[0]["serienr"], "SN-123")
+        self.assertEqual(c.get(f"/api/varer/{vare.kode}/").data["serienr"], "SN-123")
+        # Ingen API-sti kan ændre en vare
+        r = c.patch(f"/api/varer/{vare.kode}/", {"serienr": "X"}, format="json")
+        self.assertEqual(r.status_code, 405)
+        vare.refresh_from_db()
+        self.assertEqual(vare.serienr, "SN-123")

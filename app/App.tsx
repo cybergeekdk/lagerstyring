@@ -291,6 +291,7 @@ function UdtagVisning({
     <View style={styles.center}>
       <Text style={styles.varenavn}>{vare.navn}</Text>
       {vare.placering ? <Text style={styles.tekst}>Placering: {vare.placering}</Text> : null}
+      {vare.serienr ? <Text style={styles.tekst}>Serienr.: {vare.serienr}</Text> : null}
       <Text style={styles.antalLabel}>På lager</Text>
       <Text style={[styles.antal, ingen && { color: '#c62828' }]}>{vare.antal}</Text>
       {ingen ? (
@@ -338,7 +339,8 @@ function VareListe({ lager }: { lager: Lager }) {
         (v) =>
           v.navn.toLowerCase().includes(q) ||
           v.kode.toLowerCase().includes(q) ||
-          v.placering.toLowerCase().includes(q),
+          v.placering.toLowerCase().includes(q) ||
+          (v.serienr ?? '').toLowerCase().includes(q),
       )
     : lager.varer;
 
@@ -348,7 +350,7 @@ function VareListe({ lager }: { lager: Lager }) {
         style={[styles.felt, { margin: 12, marginBottom: 4 }]}
         value={soeg}
         onChangeText={setSoeg}
-        placeholder="Søg efter navn, kode eller placering"
+        placeholder="Søg efter navn, kode, placering eller serienr."
         autoCorrect={false}
         clearButtonMode="while-editing"
       />
@@ -369,6 +371,7 @@ function VareListe({ lager }: { lager: Lager }) {
               <Text style={styles.raekkeNavn}>{item.navn}</Text>
               <Text style={styles.raekkeInfo}>
                 {item.placering ? `${item.placering} · ` : ''}
+                {item.serienr ? `Serienr. ${item.serienr} · ` : ''}
                 {item.kode}
               </Text>
             </View>

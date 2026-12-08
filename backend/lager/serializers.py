@@ -6,7 +6,7 @@ from .models import Vare
 class VareSerializer(serializers.ModelSerializer):
     class Meta:
         model = Vare
-        fields = ["id", "navn", "antal", "placering", "beskrivelse", "kode", "opdateret"]
+        fields = ["id", "navn", "antal", "placering", "serienr", "beskrivelse", "kode", "opdateret"]
         read_only_fields = fields
 
 

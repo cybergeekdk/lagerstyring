@@ -15,6 +15,7 @@ class Vare(models.Model):
     antal = models.IntegerField(default=0)
     beskrivelse = models.TextField(blank=True)
     placering = models.CharField(max_length=100, blank=True)
+    serienr = models.CharField("serienr.", max_length=100, blank=True)
     kode = models.CharField(
         max_length=32,
         unique=True,

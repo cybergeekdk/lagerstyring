@@ -8,6 +8,7 @@ export type Vare = {
   navn: string;
   antal: number;
   placering: string;
+  serienr?: string; // kan mangle i varer gemt af en ældre version
   beskrivelse: string;
   kode: string;
   opdateret: string;

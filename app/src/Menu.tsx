@@ -165,8 +165,8 @@ function Hjaelp() {
         med − og +, og tryk "Tag". Antallet trækkes fra lageret med det samme.
       </Afsnit>
       <Afsnit titel="Se alle varer">
-        Fanen Varer viser alle varer og hvor mange der er på lager. Søg efter navn, kode eller
-        placering. Træk listen ned for at hente de nyeste tal.
+        Fanen Varer viser alle varer og hvor mange der er på lager. Søg efter navn, kode,
+        placering eller serienummer. Træk listen ned for at hente de nyeste tal.
       </Afsnit>
       <Afsnit titel="Uden internet">
         Alle varer ligger på telefonen, så du kan scanne uden net. Dine udtag gemmes og

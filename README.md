@@ -23,7 +23,7 @@ python manage.py runserver 0.0.0.0:8000
 Åbn http://localhost:8000/admin/ og log ind.
 
 ### I admin
-- **Varer → Tilføj vare:** skriv navn og antal. Koden til QR-koden laves automatisk, og QR-koden vises på varen når den er gemt.
+- **Varer → Tilføj vare:** skriv navn og antal, og evt. placering og serienr. Serienr. kan kun ændres her i admin, appen viser det kun. Koden til QR-koden laves automatisk, og QR-koden vises på varen når den er gemt.
 - **Ret antal:** direkte i listen over varer, tryk "Gem" nederst.
 - **Print QR-etiketter:** markér varerne i listen, vælg "Print QR-etiketter (PDF)" i handlinger og tryk "Udfør". Du får et A4-ark med 3 × 8 etiketter (70 × 37 mm), som passer til almindelige etiketark.
 - **Brugere til appen:** opret dem under Brugere. En almindelig bruger (uden admin-adgang) kan logge ind i appen og slå varer op.
@@ -64,7 +64,7 @@ Alle kald undtagen login kræver headeren `Authorization: Token <token>`.
 |---|---|---|
 | POST | `/api/login/` | `{"username", "password"}` → `{"token"}` |
 | GET | `/api/varer/` | Alle varer |
-| GET | `/api/varer/<kode>/` | Varen med koden (navn, antal, placering, beskrivelse) eller 404 |
+| GET | `/api/varer/<kode>/` | Varen med koden (navn, antal, placering, serienr, beskrivelse) eller 404 |
 | POST | `/api/udtag/` | `{"kode", "antal", "klient_id", "tidspunkt"?}` trækker fra lageret. Samme `klient_id` tælles kun én gang. 409 hvis der ikke er nok |
 | GET | `/api/mig/` | Hvem er logget ind |
 

@@ -24,15 +24,16 @@ class UdtagInline(admin.TabularInline):
 
 @admin.register(Vare)
 class VareAdmin(admin.ModelAdmin):
-    list_display = ("navn", "antal", "placering", "kode", "opdateret")
+    list_display = ("navn", "antal", "placering", "serienr", "kode", "opdateret")
     list_editable = ("antal",)
-    search_fields = ("navn", "kode", "placering", "beskrivelse")
+    search_fields = ("navn", "kode", "placering", "serienr", "beskrivelse")
     list_filter = ("placering",)
     readonly_fields = ("qr_kode", "oprettet", "opdateret")
     fields = (
         "navn",
         "antal",
         "placering",
+        "serienr",
         "beskrivelse",
         "kode",
         "qr_kode",
