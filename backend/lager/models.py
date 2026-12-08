@@ -35,6 +35,7 @@ class Vare(models.Model):
     beskrivelse = models.TextField(blank=True)
     placering = models.CharField(max_length=100, blank=True)
     serienr = models.CharField("serienr.", max_length=100, blank=True)
+    rmanr = models.CharField("RMA-nr.", max_length=100, blank=True, default="")
     kode = models.CharField(
         max_length=32,
         unique=True,

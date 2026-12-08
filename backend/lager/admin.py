@@ -38,10 +38,10 @@ class UdtagInline(admin.TabularInline):
 
 @admin.register(Vare)
 class VareAdmin(admin.ModelAdmin):
-    list_display = ("navn", "kategori", "antal", "placering", "serienr", "kode", "opdateret")
+    list_display = ("navn", "kategori", "antal", "placering", "serienr", "rmanr", "kode", "opdateret")
     list_select_related = ("kategori",)
     list_editable = ("antal",)
-    search_fields = ("navn", "kode", "placering", "serienr", "beskrivelse", "kategori__navn")
+    search_fields = ("navn", "kode", "placering", "serienr", "rmanr", "beskrivelse", "kategori__navn")
     autocomplete_fields = ("kategori",)
     list_filter = ("kategori", "placering")
     readonly_fields = ("qr_kode", "oprettet", "opdateret")
@@ -51,6 +51,7 @@ class VareAdmin(admin.ModelAdmin):
         "antal",
         "placering",
         "serienr",
+        "rmanr",
         "beskrivelse",
         "kode",
         "qr_kode",

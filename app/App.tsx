@@ -305,6 +305,7 @@ function UdtagVisning({
       {vare.kategori ? <Text style={styles.tekst}>Kategori: {vare.kategori}</Text> : null}
       {vare.placering ? <Text style={styles.tekst}>Placering: {vare.placering}</Text> : null}
       {vare.serienr ? <Text style={styles.tekst}>Serienr.: {vare.serienr}</Text> : null}
+      {vare.rmanr ? <Text style={styles.tekst}>RMA-nr.: {vare.rmanr}</Text> : null}
       <Text style={styles.antalLabel}>På lager</Text>
       <Text style={[styles.antal, ingen && { color: '#c62828' }]}>{vare.antal}</Text>
       {ingen ? (
@@ -361,7 +362,8 @@ function VareListe({ lager }: { lager: Lager }) {
           (v.kategori ?? '').toLowerCase().includes(q) ||
           v.kode.toLowerCase().includes(q) ||
           v.placering.toLowerCase().includes(q) ||
-          (v.serienr ?? '').toLowerCase().includes(q),
+          (v.serienr ?? '').toLowerCase().includes(q) ||
+          (v.rmanr ?? '').toLowerCase().includes(q),
       )
     : iKategori;
 
@@ -391,7 +393,7 @@ function VareListe({ lager }: { lager: Lager }) {
         style={[styles.felt, { margin: 12, marginBottom: 4 }]}
         value={soeg}
         onChangeText={setSoeg}
-        placeholder="Søg efter navn, kode, placering eller serienr."
+        placeholder="Søg på navn, kode, placering, serienr. eller RMA-nr."
         autoCorrect={false}
         clearButtonMode="while-editing"
       />
@@ -414,6 +416,7 @@ function VareListe({ lager }: { lager: Lager }) {
                 {item.kategori ? `${item.kategori} · ` : ''}
                 {item.placering ? `${item.placering} · ` : ''}
                 {item.serienr ? `Serienr. ${item.serienr} · ` : ''}
+                {item.rmanr ? `RMA-nr. ${item.rmanr} · ` : ''}
                 {item.kode}
               </Text>
             </View>

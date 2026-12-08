@@ -8,7 +8,7 @@ class VareSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Vare
-        fields = ["id", "navn", "kategori", "antal", "placering", "serienr", "beskrivelse", "kode", "opdateret"]
+        fields = ["id", "navn", "kategori", "antal", "placering", "serienr", "rmanr", "beskrivelse", "kode", "opdateret"]
         read_only_fields = fields
 
 

@@ -178,3 +178,17 @@ class KategoriTest(TestCase):
         self.assertContains(r, "Værktøj")
         r = self.client.get(reverse("admin:lager_vare_changelist") + f"?kategori__id__exact={k.pk}")
         self.assertContains(r, "Boremaskine")
+
+
+class RmanrTest(TestCase):
+    def test_rmanr_tom_som_standard_og_kun_laesning(self):
+        bruger = User.objects.create_user("ole", password="x")
+        tom = Vare.objects.create(navn="Uden RMA", antal=1)
+        self.assertEqual(tom.rmanr, "")
+        vare = Vare.objects.create(navn="Defekt modul", antal=1, rmanr="RMA-2026-AB12")
+        c = APIClient()
+        c.force_authenticate(bruger)
+        data = {v["navn"]: v["rmanr"] for v in c.get("/api/varer/").data}
+        self.assertEqual(data, {"Uden RMA": "", "Defekt modul": "RMA-2026-AB12"})
+        r = c.patch(f"/api/varer/{vare.kode}/", {"rmanr": "X"}, format="json")
+        self.assertEqual(r.status_code, 405)
