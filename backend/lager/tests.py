@@ -117,3 +117,20 @@ class UdtagTest(TestCase):
         self.assertContains(r, "Seneste udtag")
         r = self.client.get(reverse("admin:lager_udtag_changelist"))
         self.assertEqual(r.status_code, 200)
+
+
+class MigTest(TestCase):
+    def test_mig_med_seneste_udtag(self):
+        bruger = User.objects.create_user("ole", password="x", first_name="Ole", last_name="Hansen")
+        anden = User.objects.create_user("eva", password="x")
+        vare = Vare.objects.create(navn="Skruer", antal=10)
+        c = APIClient()
+        for b, kid in ((bruger, "1"), (anden, "2")):
+            c.force_authenticate(b)
+            c.post("/api/udtag/", {"kode": vare.kode, "antal": 1, "klient_id": kid}, format="json")
+        c.force_authenticate(bruger)
+        r = c.get("/api/mig/")
+        self.assertEqual(r.data["navn"], "Ole Hansen")
+        self.assertFalse(r.data["admin"])
+        self.assertEqual(len(r.data["seneste_udtag"]), 1)
+        self.assertEqual(r.data["seneste_udtag"][0]["vare"], "Skruer")

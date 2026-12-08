@@ -140,3 +140,25 @@ export async function sendUdtag(session: Session, udtag: UdtagData): Promise<Udt
   if (svar.status === 404) return { ok: false, besked: 'Varen findes ikke længere.' };
   return { ok: false, besked: data?.fejl ?? `Afvist af serveren (${svar.status}).`, vare: data?.vare };
 }
+
+export type Mig = {
+  brugernavn: string;
+  navn: string;
+  email: string;
+  admin: boolean;
+  seneste_udtag: { tidspunkt: string; antal: number; vare: string; kode: string }[];
+};
+
+export async function hentMig(session: Session): Promise<Mig> {
+  let svar: Response;
+  try {
+    svar = await fetch(`${session.server}/api/mig/`, { headers: auth(session) });
+  } catch {
+    throw new IngenForbindelse('Ingen forbindelse til serveren.');
+  }
+  if (svar.status === 401 || svar.status === 403) throw new IkkeLoggetInd('Log ind igen.');
+  if (!svar.ok) throw new Error(`Serveren svarede med fejl ${svar.status}.`);
+  const data = await laesJson(svar);
+  if (typeof data?.brugernavn !== 'string') throw new Error(FORKERT_SERVER);
+  return data as Mig;
+}

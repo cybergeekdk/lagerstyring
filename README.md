@@ -52,6 +52,7 @@ Log ind i appen med:
 - **Uden net** virker scanning stadig ud fra de gemte varer. Udtag gemmes på telefonen og sendes automatisk, når der er forbindelse igen. Det samme udtag tælles aldrig to gange.
 - Hvis serveren afviser et udtag (fx ikke nok på lager), vises det øverst i appen.
 - **Varer**-fanen viser alle varer med antal og kan søge efter navn, kode eller placering.
+- **Menu**-fanen har **Bruger** (dine oplysninger, dine seneste udtag og "Log ud"), **Hjælp** og **Om** (version og server).
 
 I admin kan du se alle udtag under **Udtag**, og de seneste udtag på hver vare.
 

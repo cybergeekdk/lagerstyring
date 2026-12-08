@@ -1,6 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -16,12 +16,19 @@ import {
 
 import { hentGemtServer, hentSession, login, logud, Session, Vare } from './src/api';
 import { useLager } from './src/lager';
+import { Menu } from './src/Menu';
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
 
   useEffect(() => {
     hentSession().then(setSession);
+  }, []);
+
+  // Stabil funktion, så synkronisering ikke startes forfra ved hver gentegning
+  const logUd = useCallback(async () => {
+    await logud();
+    setSession(null);
   }, []);
 
   let indhold;
@@ -31,13 +38,7 @@ export default function App() {
     indhold = <LoginSkaerm onLogin={setSession} />;
   } else {
     indhold = (
-      <Hovedskaerm
-        session={session}
-        onLogud={async () => {
-          await logud();
-          setSession(null);
-        }}
-      />
+      <Hovedskaerm session={session} onLogud={logUd} />
     );
   }
 
@@ -123,13 +124,13 @@ type Lager = ReturnType<typeof useLager>;
 
 function Hovedskaerm({ session, onLogud }: { session: Session; onLogud: () => void }) {
   const lager = useLager(session, onLogud);
-  const [fane, setFane] = useState<'scan' | 'varer'>('scan');
+  const [fane, setFane] = useState<'scan' | 'varer' | 'menu'>('scan');
 
   if (!lager.klar) return <ActivityIndicator style={{ flex: 1 }} />;
 
   return (
     <View style={{ flex: 1 }}>
-      <Statuslinje lager={lager} onLogud={onLogud} />
+      <Statuslinje lager={lager} />
       {lager.afviste.length > 0 && (
         <Pressable style={styles.afvist} onPress={lager.ryd}>
           <Text style={styles.afvistTitel}>Nogle udtag blev afvist af serveren:</Text>
@@ -142,7 +143,9 @@ function Hovedskaerm({ session, onLogud }: { session: Session; onLogud: () => vo
         </Pressable>
       )}
       <View style={{ flex: 1 }}>
-        {fane === 'scan' ? <ScanSkaerm lager={lager} /> : <VareListe lager={lager} />}
+        {fane === 'scan' && <ScanSkaerm lager={lager} />}
+        {fane === 'varer' && <VareListe lager={lager} />}
+        {fane === 'menu' && <Menu session={session} lager={lager} onLogud={onLogud} />}
       </View>
       <View style={styles.faner}>
         <Fane tekst="Scan" aktiv={fane === 'scan'} onPress={() => setFane('scan')} />
@@ -151,12 +154,13 @@ function Hovedskaerm({ session, onLogud }: { session: Session; onLogud: () => vo
           aktiv={fane === 'varer'}
           onPress={() => setFane('varer')}
         />
+        <Fane tekst="Menu" aktiv={fane === 'menu'} onPress={() => setFane('menu')} />
       </View>
     </View>
   );
 }
 
-function Statuslinje({ lager, onLogud }: { lager: Lager; onLogud: () => void }) {
+function Statuslinje({ lager }: { lager: Lager }) {
   let tekst: string;
   if (lager.synkroniserer) tekst = 'Henter varer…';
   else if (lager.offline) tekst = 'Ingen forbindelse – bruger gemte varer';
@@ -168,9 +172,6 @@ function Statuslinje({ lager, onLogud }: { lager: Lager; onLogud: () => void }) 
     <View style={styles.status}>
       <Pressable onPress={lager.synkroniser} style={{ flex: 1 }}>
         <Text style={[styles.statusTekst, lager.offline && { color: '#c62828' }]}>{tekst}</Text>
-      </Pressable>
-      <Pressable onPress={onLogud}>
-        <Text style={styles.logudTekst}>Log ud</Text>
       </Pressable>
     </View>
   );

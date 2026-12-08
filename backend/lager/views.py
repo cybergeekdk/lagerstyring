@@ -63,4 +63,25 @@ def udtag(request):
 
 @api_view(["GET"])
 def mig(request):
-    return Response({"brugernavn": request.user.get_username()})
+    """Oplysninger om den bruger der er logget ind, og brugerens seneste udtag."""
+    u = request.user
+    seneste = (
+        Udtag.objects.filter(bruger=u).select_related("vare").order_by("-tidspunkt")[:20]
+    )
+    return Response(
+        {
+            "brugernavn": u.get_username(),
+            "navn": u.get_full_name(),
+            "email": u.email,
+            "admin": u.is_staff,
+            "seneste_udtag": [
+                {
+                    "tidspunkt": x.tidspunkt,
+                    "antal": x.antal,
+                    "vare": x.vare.navn,
+                    "kode": x.vare.kode,
+                }
+                for x in seneste
+            ],
+        }
+    )
