@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  ImageBackground,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -18,6 +19,8 @@ import {
 import { hentGemtServer, hentSession, login, logud, Session, Vare } from './src/api';
 import { useLager } from './src/lager';
 import { Menu } from './src/Menu';
+
+const BAGGRUND = require('./assets/baggrund.jpg');
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -38,16 +41,22 @@ export default function App() {
   } else if (session === null) {
     indhold = <LoginSkaerm onLogin={setSession} />;
   } else {
-    indhold = (
-      <Hovedskaerm session={session} onLogud={logUd} />
-    );
+    indhold = <Hovedskaerm session={session} onLogud={logUd} />;
   }
 
   return (
-    <View style={styles.rod}>
-      <StatusBar style="dark" />
-      {indhold}
-    </View>
+    <ImageBackground source={BAGGRUND} style={{ flex: 1 }} resizeMode="cover">
+      {/* Lyst slør over billedet, så tekst og lister er lette at læse */}
+      <View
+        style={[
+          styles.rod,
+          { backgroundColor: session ? 'rgba(255,255,255,0.86)' : 'transparent' },
+        ]}
+      >
+        <StatusBar style="dark" />
+        {indhold}
+      </View>
+    </ImageBackground>
   );
 }
 
@@ -79,39 +88,41 @@ function LoginSkaerm({ onLogin }: { onLogin: (s: Session) => void }) {
       style={styles.login}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Text style={styles.titel}>Lagerstyring</Text>
-      <Text style={styles.label}>Server</Text>
-      <TextInput
-        style={styles.felt}
-        value={server}
-        onChangeText={setServer}
-        placeholder="fx 192.168.1.20:8000"
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="url"
-      />
-      <Text style={styles.label}>Brugernavn</Text>
-      <TextInput
-        style={styles.felt}
-        value={brugernavn}
-        onChangeText={setBrugernavn}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      <Text style={styles.label}>Adgangskode</Text>
-      <TextInput
-        style={styles.felt}
-        value={kodeord}
-        onChangeText={setKodeord}
-        secureTextEntry
-        onSubmitEditing={logInd}
-      />
-      {fejl ? <Text style={styles.fejl}>{fejl}</Text> : null}
-      <Knap
-        tekst={arbejder ? 'Logger ind…' : 'Log ind'}
-        onPress={logInd}
-        deaktiveret={arbejder || !server || !brugernavn || !kodeord}
-      />
+      <View style={styles.loginKort}>
+        <Text style={styles.titel}>Lagerstyring</Text>
+        <Text style={styles.label}>Server</Text>
+        <TextInput
+          style={styles.felt}
+          value={server}
+          onChangeText={setServer}
+          placeholder="fx 192.168.1.20:8000"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+        />
+        <Text style={styles.label}>Brugernavn</Text>
+        <TextInput
+          style={styles.felt}
+          value={brugernavn}
+          onChangeText={setBrugernavn}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        <Text style={styles.label}>Adgangskode</Text>
+        <TextInput
+          style={styles.felt}
+          value={kodeord}
+          onChangeText={setKodeord}
+          secureTextEntry
+          onSubmitEditing={logInd}
+        />
+        {fejl ? <Text style={styles.fejl}>{fejl}</Text> : null}
+        <Knap
+          tekst={arbejder ? 'Logger ind…' : 'Log ind'}
+          onPress={logInd}
+          deaktiveret={arbejder || !server || !brugernavn || !kodeord}
+        />
+      </View>
     </KeyboardAvoidingView>
   );
 }
@@ -247,8 +258,8 @@ function ScanSkaerm({ lager }: { lager: Lager }) {
           <>
             <Text style={styles.varenavn}>Ukendt vare</Text>
             <Text style={styles.tekst}>
-              Ingen vare har koden nedenfor. Hvis den lige er oprettet i admin, så tryk på
-              linjen øverst for at hente varerne igen.
+              Ingen vare har koden nedenfor. Hvis den lige er oprettet i admin, så tryk på linjen
+              øverst for at hente varerne igen.
             </Text>
             <Text style={styles.kode}>{resultat.kode}</Text>
           </>
@@ -302,10 +313,7 @@ function UdtagVisning({
         <>
           <Text style={styles.antalLabel}>Hvor mange tager du?</Text>
           <View style={styles.stepper}>
-            <Pressable
-              style={styles.stepKnap}
-              onPress={() => setAntal((a) => Math.max(1, a - 1))}
-            >
+            <Pressable style={styles.stepKnap} onPress={() => setAntal((a) => Math.max(1, a - 1))}>
               <Text style={styles.stepTekst}>−</Text>
             </Pressable>
             <Text style={styles.stepAntal}>{antal}</Text>
@@ -440,10 +448,7 @@ function Knap({
     <Pressable
       onPress={onPress}
       disabled={deaktiveret}
-      style={({ pressed }) => [
-        styles.knap,
-        (pressed || deaktiveret) && { opacity: 0.6 },
-      ]}
+      style={({ pressed }) => [styles.knap, (pressed || deaktiveret) && { opacity: 0.6 }]}
     >
       <Text style={styles.knapTekst}>{tekst}</Text>
     </Pressable>
@@ -451,8 +456,18 @@ function Knap({
 }
 
 const styles = StyleSheet.create({
-  rod: { flex: 1, backgroundColor: '#fff', paddingTop: Platform.OS === 'ios' ? 50 : 30 },
+  rod: { flex: 1, paddingTop: Platform.OS === 'ios' ? 50 : 30 },
   login: { flex: 1, padding: 24, justifyContent: 'center' },
+  loginKort: {
+    backgroundColor: 'rgba(255,255,255,0.93)',
+    borderRadius: 16,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
   titel: { fontSize: 32, fontWeight: '700', marginBottom: 32, textAlign: 'center' },
   label: { fontSize: 14, color: '#555', marginBottom: 4 },
   felt: {
@@ -483,7 +498,11 @@ const styles = StyleSheet.create({
   antalLabel: { fontSize: 16, color: '#555' },
   antal: { fontSize: 72, fontWeight: '800', color: '#2e7d32', marginBottom: 16 },
   beskrivelse: { fontSize: 15, color: '#444', textAlign: 'center', marginBottom: 12 },
-  kode: { fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', color: '#888', marginBottom: 32 },
+  kode: {
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    color: '#888',
+    marginBottom: 32,
+  },
   knap: {
     backgroundColor: '#1565c0',
     paddingVertical: 14,
