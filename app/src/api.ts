@@ -13,6 +13,17 @@ export type Vare = {
   opdateret: string;
 };
 
+const FORKERT_SERVER =
+  'Svaret kom ikke fra lagerserveren. Tjek at adressen peger på Django (normalt port 8000, fx 192.168.1.20:8000), ikke på Expo (port 8081).';
+
+async function laesJson(svar: Response): Promise<any> {
+  try {
+    return await svar.json();
+  } catch {
+    throw new Error(FORKERT_SERVER);
+  }
+}
+
 export type Session = { server: string; token: string };
 
 function rens(server: string) {
@@ -47,7 +58,9 @@ export async function login(server: string, brugernavn: string, kodeord: string)
   }
   if (svar.status === 400) throw new Error('Forkert brugernavn eller adgangskode.');
   if (!svar.ok) throw new Error(`Serveren svarede med fejl ${svar.status}.`);
-  const { token } = await svar.json();
+  const data = await laesJson(svar);
+  const token = data?.token;
+  if (typeof token !== 'string' || !token) throw new Error(FORKERT_SERVER);
   await SecureStore.setItemAsync(SERVER_KEY, s);
   await SecureStore.setItemAsync(TOKEN_KEY, token);
   return { server: s, token };
@@ -71,5 +84,9 @@ export async function slaaOp(session: Session, kode: string): Promise<Vare | nul
   if (svar.status === 404) return null;
   if (svar.status === 401 || svar.status === 403) throw new IkkeLoggetInd('Log ind igen.');
   if (!svar.ok) throw new Error(`Serveren svarede med fejl ${svar.status}.`);
-  return svar.json();
+  const data = await laesJson(svar);
+  if (typeof data?.navn !== 'string' || typeof data?.antal !== 'number') {
+    throw new Error(FORKERT_SERVER);
+  }
+  return data as Vare;
 }

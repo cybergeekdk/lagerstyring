@@ -42,7 +42,7 @@ npx expo start
 Scan QR-koden i terminalen med iPhonens kamera, så åbner appen i Expo Go.
 
 Log ind i appen med:
-- **Server:** computerens IP-adresse og port, fx `192.168.1.20:8000`
+- **Server:** computerens IP-adresse og Djangos port 8000, fx `192.168.1.20:8000`. Brug ikke Expo-adressen med port 8081, den er kun til at åbne appen.
   (find IP'en på Mac med `ipconfig getifaddr en0`, på Windows med `ipconfig`)
 - **Brugernavn og adgangskode:** en bruger fra Django admin
 
