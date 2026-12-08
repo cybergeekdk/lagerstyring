@@ -4,7 +4,7 @@ from django.urls import reverse
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
-from .models import Udtag, Vare
+from .models import Kategori, Udtag, Vare
 from .qr import etiketter_pdf
 
 
@@ -149,3 +149,32 @@ class SerienrTest(TestCase):
         self.assertEqual(r.status_code, 405)
         vare.refresh_from_db()
         self.assertEqual(vare.serienr, "SN-123")
+
+
+class KategoriTest(TestCase):
+    def test_kategori_i_api(self):
+        bruger = User.objects.create_user("ole", password="x")
+        vaerktoej = Kategori.objects.create(navn="Værktøj")
+        Vare.objects.create(navn="Boremaskine", antal=1, kategori=vaerktoej)
+        Vare.objects.create(navn="Løs vare", antal=1)
+        c = APIClient()
+        c.force_authenticate(bruger)
+        data = {v["navn"]: v["kategori"] for v in c.get("/api/varer/").data}
+        self.assertEqual(data, {"Boremaskine": "Værktøj", "Løs vare": ""})
+
+    def test_slet_kategori_beholder_varen(self):
+        k = Kategori.objects.create(navn="Midlertidig")
+        v = Vare.objects.create(navn="X", antal=1, kategori=k)
+        k.delete()
+        v.refresh_from_db()
+        self.assertIsNone(v.kategori)
+
+    def test_admin_sider(self):
+        admin_bruger = User.objects.create_superuser("admin", "a@example.com", "pw")
+        self.client.force_login(admin_bruger)
+        k = Kategori.objects.create(navn="Værktøj")
+        Vare.objects.create(navn="Boremaskine", antal=1, kategori=k)
+        r = self.client.get(reverse("admin:lager_kategori_changelist"))
+        self.assertContains(r, "Værktøj")
+        r = self.client.get(reverse("admin:lager_vare_changelist") + f"?kategori__id__exact={k.pk}")
+        self.assertContains(r, "Boremaskine")

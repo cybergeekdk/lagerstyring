@@ -23,7 +23,8 @@ python manage.py runserver 0.0.0.0:8000
 Åbn http://localhost:8000/admin/ og log ind.
 
 ### I admin
-- **Varer → Tilføj vare:** skriv navn og antal, og evt. placering og serienr. Serienr. kan kun ændres her i admin, appen viser det kun. Koden til QR-koden laves automatisk, og QR-koden vises på varen når den er gemt.
+- **Kategorier:** opret dem under Kategorier. Listen viser hvor mange varer der er i hver. Sletter du en kategori, beholdes varerne, de får bare ingen kategori.
+- **Varer → Tilføj vare:** skriv navn og antal, og vælg evt. kategori, placering og serienr. Serienr. kan kun ændres her i admin, appen viser det kun. Koden til QR-koden laves automatisk, og QR-koden vises på varen når den er gemt.
 - **Ret antal:** direkte i listen over varer, tryk "Gem" nederst.
 - **Print QR-etiketter:** markér varerne i listen, vælg "Print QR-etiketter (PDF)" i handlinger og tryk "Udfør". Du får et A4-ark med 3 × 8 etiketter (70 × 37 mm), som passer til almindelige etiketark.
 - **Brugere til appen:** opret dem under Brugere. En almindelig bruger (uden admin-adgang) kan logge ind i appen og slå varer op.
@@ -51,7 +52,7 @@ Log ind i appen med:
 - **Scan** en vare, når du tager den fra hylden. Vælg antal og tryk "Tag". Antallet trækkes fra lageret, og udtaget logges med bruger og tidspunkt.
 - **Uden net** virker scanning stadig ud fra de gemte varer. Udtag gemmes på telefonen og sendes automatisk, når der er forbindelse igen. Det samme udtag tælles aldrig to gange.
 - Hvis serveren afviser et udtag (fx ikke nok på lager), vises det øverst i appen.
-- **Varer**-fanen viser alle varer med antal og kan søge efter navn, kode eller placering.
+- **Varer**-fanen viser alle varer med antal. Tryk på en kategori øverst for kun at se den, eller søg efter navn, kategori, kode, placering eller serienr.
 - **Menu**-fanen har **Bruger** (dine oplysninger, dine seneste udtag og "Log ud"), **Hjælp** og **Om** (version og server).
 
 I admin kan du se alle udtag under **Udtag**, og de seneste udtag på hver vare.
@@ -64,7 +65,7 @@ Alle kald undtagen login kræver headeren `Authorization: Token <token>`.
 |---|---|---|
 | POST | `/api/login/` | `{"username", "password"}` → `{"token"}` |
 | GET | `/api/varer/` | Alle varer |
-| GET | `/api/varer/<kode>/` | Varen med koden (navn, antal, placering, serienr, beskrivelse) eller 404 |
+| GET | `/api/varer/<kode>/` | Varen med koden (navn, kategori, antal, placering, serienr, beskrivelse) eller 404 |
 | POST | `/api/udtag/` | `{"kode", "antal", "klient_id", "tidspunkt"?}` trækker fra lageret. Samme `klient_id` tælles kun én gang. 409 hvis der ikke er nok |
 | GET | `/api/mig/` | Hvem er logget ind |
 

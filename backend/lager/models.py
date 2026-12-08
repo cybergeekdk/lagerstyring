@@ -10,8 +10,27 @@ def ny_kode():
     return "".join(secrets.choice(KODE_TEGN) for _ in range(8))
 
 
+class Kategori(models.Model):
+    navn = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        ordering = ["navn"]
+        verbose_name = "kategori"
+        verbose_name_plural = "kategorier"
+
+    def __str__(self):
+        return self.navn
+
+
 class Vare(models.Model):
     navn = models.CharField(max_length=200)
+    kategori = models.ForeignKey(
+        Kategori,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="varer",
+    )
     antal = models.IntegerField(default=0)
     beskrivelse = models.TextField(blank=True)
     placering = models.CharField(max_length=100, blank=True)

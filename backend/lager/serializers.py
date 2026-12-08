@@ -4,9 +4,11 @@ from .models import Vare
 
 
 class VareSerializer(serializers.ModelSerializer):
+    kategori = serializers.CharField(source="kategori.navn", default="", read_only=True)
+
     class Meta:
         model = Vare
-        fields = ["id", "navn", "antal", "placering", "serienr", "beskrivelse", "kode", "opdateret"]
+        fields = ["id", "navn", "kategori", "antal", "placering", "serienr", "beskrivelse", "kode", "opdateret"]
         read_only_fields = fields
 
 

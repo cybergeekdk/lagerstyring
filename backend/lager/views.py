@@ -12,7 +12,7 @@ from .serializers import UdtagInputSerializer, VareSerializer
 @api_view(["GET"])
 def alle_varer(request):
     """Alle varer, så telefonen kan have dem lokalt."""
-    return Response(VareSerializer(Vare.objects.all(), many=True).data)
+    return Response(VareSerializer(Vare.objects.select_related("kategori"), many=True).data)
 
 
 @api_view(["GET"])

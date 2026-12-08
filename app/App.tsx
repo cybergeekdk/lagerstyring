@@ -8,6 +8,7 @@ import {
   Platform,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -290,6 +291,7 @@ function UdtagVisning({
   return (
     <View style={styles.center}>
       <Text style={styles.varenavn}>{vare.navn}</Text>
+      {vare.kategori ? <Text style={styles.tekst}>Kategori: {vare.kategori}</Text> : null}
       {vare.placering ? <Text style={styles.tekst}>Placering: {vare.placering}</Text> : null}
       {vare.serienr ? <Text style={styles.tekst}>Serienr.: {vare.serienr}</Text> : null}
       <Text style={styles.antalLabel}>På lager</Text>
@@ -331,21 +333,52 @@ function UdtagVisning({
   );
 }
 
+const UDEN_KATEGORI = 'Uden kategori';
+
 function VareListe({ lager }: { lager: Lager }) {
   const [soeg, setSoeg] = useState('');
+  const [kategori, setKategori] = useState<string | null>(null);
   const q = soeg.trim().toLowerCase();
+
+  const kategorier = Array.from(new Set(lager.varer.map((v) => v.kategori || UDEN_KATEGORI))).sort(
+    (a, b) => (a === UDEN_KATEGORI ? 1 : b === UDEN_KATEGORI ? -1 : a.localeCompare(b, 'da')),
+  );
+  const iKategori = kategori
+    ? lager.varer.filter((v) => (v.kategori || UDEN_KATEGORI) === kategori)
+    : lager.varer;
   const data = q
-    ? lager.varer.filter(
+    ? iKategori.filter(
         (v) =>
           v.navn.toLowerCase().includes(q) ||
+          (v.kategori ?? '').toLowerCase().includes(q) ||
           v.kode.toLowerCase().includes(q) ||
           v.placering.toLowerCase().includes(q) ||
           (v.serienr ?? '').toLowerCase().includes(q),
       )
-    : lager.varer;
+    : iKategori;
 
   return (
     <View style={{ flex: 1 }}>
+      {kategorier.length > 1 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chips}
+          contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}
+        >
+          {[null, ...kategorier].map((k) => (
+            <Pressable
+              key={k ?? '__alle'}
+              onPress={() => setKategori(k)}
+              style={[styles.chip, kategori === k && styles.chipAktiv]}
+            >
+              <Text style={[styles.chipTekst, kategori === k && styles.chipTekstAktiv]}>
+                {k ?? 'Alle'}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
       <TextInput
         style={[styles.felt, { margin: 12, marginBottom: 4 }]}
         value={soeg}
@@ -362,7 +395,7 @@ function VareListe({ lager }: { lager: Lager }) {
         }
         ListEmptyComponent={
           <Text style={[styles.tekst, { marginTop: 32, color: '#777' }]}>
-            {q ? 'Ingen varer matcher.' : 'Ingen varer endnu. Træk ned for at hente.'}
+            {q || kategori ? 'Ingen varer matcher.' : 'Ingen varer endnu. Træk ned for at hente.'}
           </Text>
         }
         renderItem={({ item }) => (
@@ -370,6 +403,7 @@ function VareListe({ lager }: { lager: Lager }) {
             <View style={{ flex: 1 }}>
               <Text style={styles.raekkeNavn}>{item.navn}</Text>
               <Text style={styles.raekkeInfo}>
+                {item.kategori ? `${item.kategori} · ` : ''}
                 {item.placering ? `${item.placering} · ` : ''}
                 {item.serienr ? `Serienr. ${item.serienr} · ` : ''}
                 {item.kode}
@@ -492,6 +526,16 @@ const styles = StyleSheet.create({
   },
   stepTekst: { fontSize: 32, color: '#1565c0', fontWeight: '600' },
   stepAntal: { fontSize: 36, fontWeight: '700', minWidth: 80, textAlign: 'center' },
+  chips: { flexGrow: 0, marginTop: 12 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 18,
+    backgroundColor: '#eee',
+  },
+  chipAktiv: { backgroundColor: '#1565c0' },
+  chipTekst: { fontSize: 15, color: '#333' },
+  chipTekstAktiv: { color: '#fff', fontWeight: '600' },
   flueben: { fontSize: 72, color: '#2e7d32' },
   raekke: {
     flexDirection: 'row',

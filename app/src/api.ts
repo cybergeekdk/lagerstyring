@@ -6,6 +6,7 @@ const TOKEN_KEY = 'token';
 export type Vare = {
   id: number;
   navn: string;
+  kategori?: string; // tom hvis varen ikke har en kategori
   antal: number;
   placering: string;
   serienr?: string; // kan mangle i varer gemt af en ældre version

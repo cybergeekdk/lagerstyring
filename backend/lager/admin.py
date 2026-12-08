@@ -1,11 +1,25 @@
 import base64
 
 from django.contrib import admin
+from django.db.models import Count
 from django.http import HttpResponse
 from django.utils.html import format_html
 
-from .models import Udtag, Vare
+from .models import Kategori, Udtag, Vare
 from .qr import etiketter_pdf, qr_png
+
+
+@admin.register(Kategori)
+class KategoriAdmin(admin.ModelAdmin):
+    list_display = ("navn", "antal_varer")
+    search_fields = ("navn",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(_antal=Count("varer"))
+
+    @admin.display(description="Antal varer", ordering="_antal")
+    def antal_varer(self, obj):
+        return obj._antal
 
 
 class UdtagInline(admin.TabularInline):
@@ -24,13 +38,16 @@ class UdtagInline(admin.TabularInline):
 
 @admin.register(Vare)
 class VareAdmin(admin.ModelAdmin):
-    list_display = ("navn", "antal", "placering", "serienr", "kode", "opdateret")
+    list_display = ("navn", "kategori", "antal", "placering", "serienr", "kode", "opdateret")
+    list_select_related = ("kategori",)
     list_editable = ("antal",)
-    search_fields = ("navn", "kode", "placering", "serienr", "beskrivelse")
-    list_filter = ("placering",)
+    search_fields = ("navn", "kode", "placering", "serienr", "beskrivelse", "kategori__navn")
+    autocomplete_fields = ("kategori",)
+    list_filter = ("kategori", "placering")
     readonly_fields = ("qr_kode", "oprettet", "opdateret")
     fields = (
         "navn",
+        "kategori",
         "antal",
         "placering",
         "serienr",
