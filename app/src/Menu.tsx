@@ -16,7 +16,7 @@ import { hentMig, IkkeLoggetInd, Mig, Session } from './api';
 import { useLager } from './lager';
 
 type Lager = ReturnType<typeof useLager>;
-type Side = 'menu' | 'bruger' | 'hjaelp' | 'om';
+type Side = 'menu' | 'lager' | 'bruger' | 'hjaelp' | 'om';
 
 export function Menu({
   session,
@@ -33,9 +33,30 @@ export function Menu({
     return (
       <ScrollView>
         <Text style={s.overskrift}>Menu</Text>
-        <MenuPunkt ikon="👤" tekst="Bruger" undertekst="Din konto og dine udtag" onPress={() => setSide('bruger')} />
-        <MenuPunkt ikon="❓" tekst="Hjælp" undertekst="Sådan bruger du appen" onPress={() => setSide('hjaelp')} />
-        <MenuPunkt ikon="ℹ️" tekst="Om" undertekst="Version og server" onPress={() => setSide('om')} />
+        <MenuPunkt
+          ikon="🏭"
+          tekst="Mit lager"
+          undertekst={lager.mitLagerNavn ?? 'Ikke valgt – vælg det lager du arbejder på'}
+          onPress={() => setSide('lager')}
+        />
+        <MenuPunkt
+          ikon="👤"
+          tekst="Bruger"
+          undertekst="Din konto og dine udtag"
+          onPress={() => setSide('bruger')}
+        />
+        <MenuPunkt
+          ikon="❓"
+          tekst="Hjælp"
+          undertekst="Sådan bruger du appen"
+          onPress={() => setSide('hjaelp')}
+        />
+        <MenuPunkt
+          ikon="ℹ️"
+          tekst="Om"
+          undertekst="Version og server"
+          onPress={() => setSide('om')}
+        />
       </ScrollView>
     );
   }
@@ -45,6 +66,7 @@ export function Menu({
       <Pressable onPress={() => setSide('menu')} style={s.tilbage}>
         <Text style={s.link}>‹ Menu</Text>
       </Pressable>
+      {side === 'lager' && <MitLager lager={lager} onValgt={() => setSide('menu')} />}
       {side === 'bruger' && <Bruger session={session} lager={lager} onLogud={onLogud} />}
       {side === 'hjaelp' && <Hjaelp />}
       {side === 'om' && <Om session={session} lager={lager} />}
@@ -64,7 +86,10 @@ function MenuPunkt({
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [s.punkt, pressed && { backgroundColor: '#f2f2f2' }]}>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [s.punkt, pressed && { backgroundColor: '#f2f2f2' }]}
+    >
       <Text style={s.ikon}>{ikon}</Text>
       <View style={{ flex: 1 }}>
         <Text style={s.punktTekst}>{tekst}</Text>
@@ -138,7 +163,10 @@ function Bruger({
           )}
 
           {mig.admin && (
-            <Pressable onPress={() => Linking.openURL(`${session.server}/admin/`)} style={s.knapLys}>
+            <Pressable
+              onPress={() => Linking.openURL(`${session.server}/admin/`)}
+              style={s.knapLys}
+            >
               <Text style={s.link}>Åbn admin-siden</Text>
             </Pressable>
           )}
@@ -156,22 +184,68 @@ function Bruger({
   );
 }
 
+function MitLager({ lager, onValgt }: { lager: Lager; onValgt: () => void }) {
+  const valg: { id: number | null; navn: string; info: string }[] = [
+    { id: null, navn: 'Intet valgt', info: 'Vis varer fra alle lagre' },
+    ...lager.lokationer.map((l) => ({
+      id: l.id,
+      navn: l.navn,
+      info: [l.by, l.adresse].filter(Boolean).join(', '),
+    })),
+  ];
+  return (
+    <ScrollView contentContainerStyle={s.indhold}>
+      <Text style={s.overskrift}>Mit lager</Text>
+      <Text style={s.broed}>
+        Vælg det lager du arbejder på. Varelisten viser så det lager først, og appen advarer, hvis
+        du scanner en vare fra et andet lager.
+      </Text>
+      {lager.lokationer.length === 0 && (
+        <Text style={s.broed}>
+          Der er ingen lagre endnu. De oprettes på admin-siden under Lagerlokationer.
+        </Text>
+      )}
+      {valg.map((v) => (
+        <Pressable
+          key={v.id ?? '__ingen'}
+          onPress={async () => {
+            await lager.setMitLager(v.id);
+            onValgt();
+          }}
+          style={({ pressed }) => [s.punkt, pressed && { backgroundColor: '#f2f2f2' }]}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={s.punktTekst}>{v.navn}</Text>
+            {v.info ? <Text style={s.punktUnder}>{v.info}</Text> : null}
+          </View>
+          {lager.mitLager === v.id && <Text style={[s.pil, { color: '#1565c0' }]}>✓</Text>}
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
 function Hjaelp() {
   return (
     <ScrollView contentContainerStyle={s.indhold}>
       <Text style={s.overskrift}>Hjælp</Text>
       <Afsnit titel="Tag en vare fra hylden">
-        Gå til fanen Scan og peg kameraet mod varens QR-etiket. Vælg hvor mange du tager
-        med − og +, og tryk "Tag". Antallet trækkes fra lageret med det samme.
+        Gå til fanen Scan og peg kameraet mod varens QR-etiket. Vælg hvor mange du tager med − og +,
+        og tryk "Tag". Antallet trækkes fra lageret med det samme.
+      </Afsnit>
+      <Afsnit titel="Flere lagre">
+        Vælg dit lager under Menu → Mit lager. Varelisten viser så dit lager, og du kan skifte til
+        et andet lager eller "Alle lagre" med knapperne øverst. Scanner du en vare fra et andet
+        lager, får du en advarsel, men du kan stadig tage den.
       </Afsnit>
       <Afsnit titel="Se alle varer">
-        Fanen Varer viser alle varer og hvor mange der er på lager. Tryk på en
-        kategori øverst for kun at se den. Søg efter navn, kode,
-        placering eller serienummer. Træk listen ned for at hente de nyeste tal.
+        Fanen Varer viser alle varer og hvor mange der er på lager. Tryk på en kategori øverst for
+        kun at se den. Søg efter navn, kode, placering eller serienummer. Træk listen ned for at
+        hente de nyeste tal.
       </Afsnit>
       <Afsnit titel="Uden internet">
-        Alle varer ligger på telefonen, så du kan scanne uden net. Dine udtag gemmes og
-        sendes automatisk, når der er forbindelse igen. Linjen øverst viser hvor mange der venter.
+        Alle varer ligger på telefonen, så du kan scanne uden net. Dine udtag gemmes og sendes
+        automatisk, når der er forbindelse igen. Linjen øverst viser hvor mange der venter.
       </Afsnit>
       <Afsnit titel="Ukendt vare">
         Er varen lige oprettet, så tryk på linjen øverst for at hente varerne igen. Findes den
@@ -182,12 +256,12 @@ function Hjaelp() {
         Tjek antallet og giv besked til den der styrer lageret.
       </Afsnit>
       <Afsnit titel="Kan ikke logge ind">
-        Server skal være adressen på lagerserveren, fx 192.168.1.20:8000. Brugernavn og
-        adgangskode får du af den der styrer lageret.
+        Server skal være adressen på lagerserveren, fx 192.168.1.20:8000. Brugernavn og adgangskode
+        får du af den der styrer lageret.
       </Afsnit>
       <Afsnit titel="Kameraet virker ikke">
-        Giv appen adgang til kameraet i iPhonens Indstillinger, og sørg for at etiketten er
-        ren og godt oplyst.
+        Giv appen adgang til kameraet i iPhonens Indstillinger, og sørg for at etiketten er ren og
+        godt oplyst.
       </Afsnit>
     </ScrollView>
   );
@@ -198,17 +272,21 @@ function Om({ session, lager }: { session: Session; lager: Lager }) {
     <ScrollView contentContainerStyle={s.indhold}>
       <Text style={s.overskrift}>Om</Text>
       <Text style={s.broed}>
-        Lagerstyring holder styr på hvad der er på lager. Scan en vare, når du tager den fra
-        hylden, så er lageret altid opdateret. Varer og QR-etiketter styres fra admin-siden.
+        Lagerstyring holder styr på hvad der er på lager. Scan en vare, når du tager den fra hylden,
+        så er lageret altid opdateret. Varer og QR-etiketter styres fra admin-siden.
       </Text>
       <Felt label="Version" vaerdi={appJson.expo.version} />
       <Felt label="Server" vaerdi={session.server} />
+      <Felt label="Mit lager" vaerdi={lager.mitLagerNavn ?? 'Ikke valgt'} />
       <Felt label="Varer på telefonen" vaerdi={String(lager.varer.length)} />
       <Felt
         label="Sidst opdateret"
         vaerdi={lager.synkroniseret ? tid(lager.synkroniseret) : 'Ikke endnu'}
       />
-      <Felt label="System" vaerdi={`${Platform.OS === 'ios' ? 'iOS' : 'Android'} ${Platform.Version}`} />
+      <Felt
+        label="System"
+        vaerdi={`${Platform.OS === 'ios' ? 'iOS' : 'Android'} ${Platform.Version}`}
+      />
     </ScrollView>
   );
 }
@@ -241,7 +319,13 @@ function tid(iso: string) {
 
 const s = StyleSheet.create({
   overskrift: { fontSize: 28, fontWeight: '700', margin: 16, marginBottom: 12 },
-  underoverskrift: { fontSize: 17, fontWeight: '700', marginTop: 8, marginBottom: 6, marginHorizontal: 16 },
+  underoverskrift: {
+    fontSize: 17,
+    fontWeight: '700',
+    marginTop: 8,
+    marginBottom: 6,
+    marginHorizontal: 16,
+  },
   broed: { fontSize: 16, lineHeight: 22, color: '#333', marginHorizontal: 16, marginBottom: 12 },
   indhold: { paddingBottom: 32 },
   tilbage: { paddingHorizontal: 16, paddingTop: 8 },
@@ -275,7 +359,21 @@ const s = StyleSheet.create({
     borderColor: '#eee',
   },
   fejl: { color: '#c62828', marginHorizontal: 16, marginBottom: 12 },
-  knapLys: { margin: 16, padding: 14, borderRadius: 10, backgroundColor: '#e3f2fd', alignItems: 'center' },
-  logud: { margin: 16, marginTop: 24, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: '#c62828', alignItems: 'center' },
+  knapLys: {
+    margin: 16,
+    padding: 14,
+    borderRadius: 10,
+    backgroundColor: '#e3f2fd',
+    alignItems: 'center',
+  },
+  logud: {
+    margin: 16,
+    marginTop: 24,
+    padding: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#c62828',
+    alignItems: 'center',
+  },
   logudTekst: { color: '#c62828', fontSize: 17, fontWeight: '600' },
 });

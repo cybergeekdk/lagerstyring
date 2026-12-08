@@ -5,14 +5,20 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from .models import Udtag, Vare
-from .serializers import UdtagInputSerializer, VareSerializer
+from .models import Lokation, Udtag, Vare
+from .serializers import LokationSerializer, UdtagInputSerializer, VareSerializer
 
 
 @api_view(["GET"])
 def alle_varer(request):
     """Alle varer, så telefonen kan have dem lokalt."""
-    return Response(VareSerializer(Vare.objects.select_related("kategori"), many=True).data)
+    return Response(VareSerializer(Vare.objects.select_related("kategori", "lokation"), many=True).data)
+
+
+@api_view(["GET"])
+def lokationer(request):
+    """Aktive lagerlokationer."""
+    return Response(LokationSerializer(Lokation.objects.filter(aktiv=True), many=True).data)
 
 
 @api_view(["GET"])

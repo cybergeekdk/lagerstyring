@@ -7,6 +7,8 @@ export type Vare = {
   id: number;
   navn: string;
   kategori?: string; // tom hvis varen ikke har en kategori
+  lokation?: string; // tom hvis varen ikke er tilknyttet et lager
+  lokation_id?: number | null;
   antal: number;
   placering: string;
   serienr?: string; // kan mangle i varer gemt af en ældre version
@@ -120,9 +122,7 @@ export type UdtagData = {
   tidspunkt: string;
 };
 
-export type UdtagSvar =
-  | { ok: true; vare: Vare }
-  | { ok: false; besked: string; vare?: Vare };
+export type UdtagSvar = { ok: true; vare: Vare } | { ok: false; besked: string; vare?: Vare };
 
 /** Sender et udtag. Kaster IngenForbindelse hvis det skal prøves igen senere. */
 export async function sendUdtag(session: Session, udtag: UdtagData): Promise<UdtagSvar> {
@@ -141,7 +141,11 @@ export async function sendUdtag(session: Session, udtag: UdtagData): Promise<Udt
   const data = await laesJson(svar);
   if (svar.ok) return { ok: true, vare: data.vare };
   if (svar.status === 404) return { ok: false, besked: 'Varen findes ikke længere.' };
-  return { ok: false, besked: data?.fejl ?? `Afvist af serveren (${svar.status}).`, vare: data?.vare };
+  return {
+    ok: false,
+    besked: data?.fejl ?? `Afvist af serveren (${svar.status}).`,
+    vare: data?.vare,
+  };
 }
 
 export type Mig = {
@@ -164,4 +168,20 @@ export async function hentMig(session: Session): Promise<Mig> {
   const data = await laesJson(svar);
   if (typeof data?.brugernavn !== 'string') throw new Error(FORKERT_SERVER);
   return data as Mig;
+}
+
+export type Lokation = { id: number; navn: string; by: string; adresse: string };
+
+export async function hentLokationer(session: Session): Promise<Lokation[]> {
+  let svar: Response;
+  try {
+    svar = await fetch(`${session.server}/api/lokationer/`, { headers: auth(session) });
+  } catch {
+    throw new IngenForbindelse('Ingen forbindelse til serveren.');
+  }
+  if (svar.status === 401 || svar.status === 403) throw new IkkeLoggetInd('Log ind igen.');
+  if (!svar.ok) throw new Error(`Serveren svarede med fejl ${svar.status}.`);
+  const data = await laesJson(svar);
+  if (!Array.isArray(data)) throw new Error(FORKERT_SERVER);
+  return data as Lokation[];
 }

@@ -9,6 +9,8 @@ import { AppState } from 'react-native';
 
 import {
   hentAlleVarer,
+  hentLokationer,
+  Lokation,
   IkkeLoggetInd,
   IngenForbindelse,
   sendUdtag,
@@ -20,22 +22,34 @@ import {
 const VARER_KEY = 'lager.varer';
 const KOE_KEY = 'lager.koe';
 const SYNK_KEY = 'lager.synkroniseret';
+const LOK_KEY = 'lager.lokationer';
+const MIT_LAGER_KEY = 'lager.mitLager';
 const INTERVAL_MS = 60_000;
 
 export type VentendeUdtag = UdtagData & { navn: string };
 
-type Gemt = { varer: Vare[]; koe: VentendeUdtag[]; synkroniseret: string | null };
+type Gemt = {
+  varer: Vare[];
+  koe: VentendeUdtag[];
+  synkroniseret: string | null;
+  lokationer: Lokation[];
+  mitLager: number | null;
+};
 
 async function laes(): Promise<Gemt> {
-  const [v, k, s] = await Promise.all([
+  const [v, k, s, l, m] = await Promise.all([
     AsyncStorage.getItem(VARER_KEY),
     AsyncStorage.getItem(KOE_KEY),
     AsyncStorage.getItem(SYNK_KEY),
+    AsyncStorage.getItem(LOK_KEY),
+    AsyncStorage.getItem(MIT_LAGER_KEY),
   ]);
   return {
     varer: v ? JSON.parse(v) : [],
     koe: k ? JSON.parse(k) : [],
     synkroniseret: s,
+    lokationer: l ? JSON.parse(l) : [],
+    mitLager: m ? Number(m) : null,
   };
 }
 
@@ -61,6 +75,8 @@ export function useLager(session: Session, onLogud: () => void) {
   const [offline, setOffline] = useState(false);
   const [afviste, setAfviste] = useState<string[]>([]);
   const [klar, setKlar] = useState(false);
+  const [lokationer, setLokationer] = useState<Lokation[]>([]);
+  const [mitLager, setMitLagerState] = useState<number | null>(null);
   const koeRef = useRef<VentendeUdtag[]>([]);
   const igang = useRef(false);
 
@@ -86,14 +102,16 @@ export function useLager(session: Session, onLogud: () => void) {
       if (nyeAfviste.length) setAfviste((a) => [...a, ...nyeAfviste]);
 
       // 2. Hent alle varer
-      const varer = await hentAlleVarer(session);
+      const [varer, lok] = await Promise.all([hentAlleVarer(session), hentLokationer(session)]);
       const nu = new Date().toISOString();
       setServerVarer(varer);
+      setLokationer(lok);
       setSynkroniseret(nu);
       setOffline(false);
       await AsyncStorage.multiSet([
         [VARER_KEY, JSON.stringify(varer)],
         [SYNK_KEY, nu],
+        [LOK_KEY, JSON.stringify(lok)],
       ]);
     } catch (e) {
       if (e instanceof IkkeLoggetInd) onLogud();
@@ -114,6 +132,8 @@ export function useLager(session: Session, onLogud: () => void) {
       koeRef.current = g.koe;
       setKoe(g.koe);
       setSynkroniseret(g.synkroniseret);
+      setLokationer(g.lokationer);
+      setMitLagerState(g.mitLager);
       setKlar(true);
       synkroniser();
     });
@@ -152,8 +172,26 @@ export function useLager(session: Session, onLogud: () => void) {
     [gemKoe, synkroniser],
   );
 
+  const setMitLager = useCallback(async (id: number | null) => {
+    setMitLagerState(id);
+    if (id === null) await AsyncStorage.removeItem(MIT_LAGER_KEY);
+    else await AsyncStorage.setItem(MIT_LAGER_KEY, String(id));
+  }, []);
+
+  // Navnet på mit lager (findes også hvis lageret er lukket, så længe varer peger på det)
+  const mitLagerNavn =
+    mitLager === null
+      ? null
+      : (lokationer.find((l) => l.id === mitLager)?.navn ??
+        serverVarer.find((v) => v.lokation_id === mitLager)?.lokation ??
+        null);
+
   return {
     klar,
+    lokationer,
+    mitLager,
+    mitLagerNavn,
+    setMitLager,
     varer,
     ventende: koe.length,
     synkroniseret,

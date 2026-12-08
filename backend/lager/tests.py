@@ -4,7 +4,7 @@ from django.urls import reverse
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
-from .models import Kategori, Udtag, Vare
+from .models import Kategori, Lokation, Udtag, Vare
 from .qr import etiketter_pdf
 
 
@@ -192,3 +192,37 @@ class RmanrTest(TestCase):
         self.assertEqual(data, {"Uden RMA": "", "Defekt modul": "RMA-2026-AB12"})
         r = c.patch(f"/api/varer/{vare.kode}/", {"rmanr": "X"}, format="json")
         self.assertEqual(r.status_code, 405)
+
+
+class LokationTest(TestCase):
+    def setUp(self):
+        self.bruger = User.objects.create_user("ole", password="x")
+        self.aarhus = Lokation.objects.create(navn="Aarhus", by="Aarhus")
+        self.lukket = Lokation.objects.create(navn="Odense", by="Odense", aktiv=False)
+        self.vare = Vare.objects.create(navn="Balise", antal=2, lokation=self.aarhus)
+        self.c = APIClient()
+        self.c.force_authenticate(self.bruger)
+
+    def test_api(self):
+        v = self.c.get("/api/varer/").data[0]
+        self.assertEqual((v["lokation"], v["lokation_id"]), ("Aarhus", self.aarhus.pk))
+        navne = [l["navn"] for l in self.c.get("/api/lokationer/").data]
+        self.assertEqual(navne, ["Aarhus"])  # lukkede vises ikke
+
+    def test_kan_ikke_slette_lokation_med_varer(self):
+        from django.db.models import ProtectedError
+
+        with self.assertRaises(ProtectedError):
+            self.aarhus.delete()
+
+    def test_admin_kun_aktive_kan_vaelges(self):
+        admin_bruger = User.objects.create_superuser("admin", "a@example.com", "pw")
+        self.client.force_login(admin_bruger)
+        r = self.client.get(reverse("admin:lager_vare_add"))
+        self.assertContains(r, "Aarhus")
+        self.assertNotContains(r, "Odense (lukket)")
+        r = self.client.get(reverse("admin:lager_lokation_changelist"))
+        self.assertContains(r, "Odense")
+
+    def test_etiket_med_lokation(self):
+        self.assertTrue(etiketter_pdf(Vare.objects.select_related("lokation")).startswith(b"%PDF"))

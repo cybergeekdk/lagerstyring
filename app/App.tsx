@@ -179,6 +179,7 @@ function Statuslinje({ lager }: { lager: Lager }) {
   else if (lager.synkroniseret) tekst = `Opdateret ${klokken(lager.synkroniseret)}`;
   else tekst = 'Ikke hentet endnu';
   if (lager.ventende) tekst += ` · ${lager.ventende} udtag venter`;
+  if (lager.mitLagerNavn) tekst = `★ ${lager.mitLagerNavn} · ${tekst}`;
 
   return (
     <View style={styles.status}>
@@ -232,6 +233,8 @@ function ScanSkaerm({ lager }: { lager: Lager }) {
     return (
       <UdtagVisning
         vare={vare}
+        mitLager={lager.mitLager}
+        mitLagerNavn={lager.mitLagerNavn}
         onTag={async (antal) => {
           await lager.tag(vare, antal);
           setResultat({ type: 'taget', vare, antal });
@@ -287,10 +290,14 @@ function ScanSkaerm({ lager }: { lager: Lager }) {
 
 function UdtagVisning({
   vare,
+  mitLager,
+  mitLagerNavn,
   onTag,
   onAnnuller,
 }: {
   vare: Vare;
+  mitLager: number | null;
+  mitLagerNavn: string | null;
   onTag: (antal: number) => void;
   onAnnuller: () => void;
 }) {
@@ -302,6 +309,12 @@ function UdtagVisning({
   return (
     <View style={styles.center}>
       <Text style={styles.varenavn}>{vare.navn}</Text>
+      {vare.lokation ? <Text style={styles.tekst}>Lager: {vare.lokation}</Text> : null}
+      {mitLagerNavn && vare.lokation_id !== mitLager ? (
+        <Text style={styles.advarsel}>
+          Bemærk: varen hører til {vare.lokation || 'intet lager'}, ikke dit lager {mitLagerNavn}.
+        </Text>
+      ) : null}
       {vare.kategori ? <Text style={styles.tekst}>Kategori: {vare.kategori}</Text> : null}
       {vare.placering ? <Text style={styles.tekst}>Placering: {vare.placering}</Text> : null}
       {vare.serienr ? <Text style={styles.tekst}>Serienr.: {vare.serienr}</Text> : null}
@@ -347,19 +360,31 @@ const UDEN_KATEGORI = 'Uden kategori';
 function VareListe({ lager }: { lager: Lager }) {
   const [soeg, setSoeg] = useState('');
   const [kategori, setKategori] = useState<string | null>(null);
+  // Starter på "mit lager", hvis der er valgt et
+  const [lokation, setLokation] = useState<number | null>(lager.mitLager);
   const q = soeg.trim().toLowerCase();
 
-  const kategorier = Array.from(new Set(lager.varer.map((v) => v.kategori || UDEN_KATEGORI))).sort(
+  // Lagre der kan vælges: aktive lagre plus lagre som varer stadig ligger på
+  const lagre = new Map<number, string>();
+  for (const l of lager.lokationer) lagre.set(l.id, l.navn);
+  for (const v of lager.varer)
+    if (v.lokation_id && v.lokation) lagre.set(v.lokation_id, v.lokation);
+  const lagerListe = Array.from(lagre.entries()).sort((a, b) => a[1].localeCompare(b[1], 'da'));
+
+  const paaLager =
+    lokation === null ? lager.varer : lager.varer.filter((v) => v.lokation_id === lokation);
+  const kategorier = Array.from(new Set(paaLager.map((v) => v.kategori || UDEN_KATEGORI))).sort(
     (a, b) => (a === UDEN_KATEGORI ? 1 : b === UDEN_KATEGORI ? -1 : a.localeCompare(b, 'da')),
   );
   const iKategori = kategori
-    ? lager.varer.filter((v) => (v.kategori || UDEN_KATEGORI) === kategori)
-    : lager.varer;
+    ? paaLager.filter((v) => (v.kategori || UDEN_KATEGORI) === kategori)
+    : paaLager;
   const data = q
     ? iKategori.filter(
         (v) =>
           v.navn.toLowerCase().includes(q) ||
           (v.kategori ?? '').toLowerCase().includes(q) ||
+          (v.lokation ?? '').toLowerCase().includes(q) ||
           v.kode.toLowerCase().includes(q) ||
           v.placering.toLowerCase().includes(q) ||
           (v.serienr ?? '').toLowerCase().includes(q) ||
@@ -369,6 +394,29 @@ function VareListe({ lager }: { lager: Lager }) {
 
   return (
     <View style={{ flex: 1 }}>
+      {lagerListe.length > 1 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.chips}
+          contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}
+        >
+          {[[null, 'Alle lagre'] as const, ...lagerListe].map(([id, navn]) => (
+            <Pressable
+              key={id ?? '__alle'}
+              onPress={() => {
+                setLokation(id);
+                setKategori(null);
+              }}
+              style={[styles.chip, styles.lagerChip, lokation === id && styles.lagerChipAktiv]}
+            >
+              <Text style={[styles.chipTekst, lokation === id && styles.chipTekstAktiv]}>
+                {id !== null && id === lager.mitLager ? `★ ${navn}` : navn}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
       {kategorier.length > 1 && (
         <ScrollView
           horizontal
@@ -405,7 +453,9 @@ function VareListe({ lager }: { lager: Lager }) {
         }
         ListEmptyComponent={
           <Text style={[styles.tekst, { marginTop: 32, color: '#777' }]}>
-            {q || kategori ? 'Ingen varer matcher.' : 'Ingen varer endnu. Træk ned for at hente.'}
+            {q || kategori || lokation !== null
+              ? 'Ingen varer matcher.'
+              : 'Ingen varer endnu. Træk ned for at hente.'}
           </Text>
         }
         renderItem={({ item }) => (
@@ -413,6 +463,7 @@ function VareListe({ lager }: { lager: Lager }) {
             <View style={{ flex: 1 }}>
               <Text style={styles.raekkeNavn}>{item.navn}</Text>
               <Text style={styles.raekkeInfo}>
+                {lokation === null && item.lokation ? `${item.lokation} · ` : ''}
                 {item.kategori ? `${item.kategori} · ` : ''}
                 {item.placering ? `${item.placering} · ` : ''}
                 {item.serienr ? `Serienr. ${item.serienr} · ` : ''}
@@ -556,6 +607,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#eee',
   },
   chipAktiv: { backgroundColor: '#1565c0' },
+  lagerChip: { backgroundColor: '#e8eef5', borderWidth: 1, borderColor: '#b8c8da' },
+  lagerChipAktiv: { backgroundColor: '#2e5f8a', borderColor: '#2e5f8a' },
+  advarsel: {
+    backgroundColor: '#fff3e0',
+    color: '#8a4b00',
+    padding: 10,
+    borderRadius: 8,
+    textAlign: 'center',
+    marginBottom: 12,
+    overflow: 'hidden',
+  },
   chipTekst: { fontSize: 15, color: '#333' },
   chipTekstAktiv: { color: '#fff', fontWeight: '600' },
   flueben: { fontSize: 72, color: '#2e7d32' },

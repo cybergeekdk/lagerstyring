@@ -22,6 +22,25 @@ class Kategori(models.Model):
         return self.navn
 
 
+class Lokation(models.Model):
+    """Et lager, fx i en bestemt by. Lukkede lagre markeres som inaktive i stedet for at slettes."""
+
+    navn = models.CharField(max_length=100, unique=True)
+    by = models.CharField(max_length=100, blank=True)
+    adresse = models.CharField(max_length=200, blank=True)
+    aktiv = models.BooleanField(
+        default=True, help_text="Fjern fluebenet når lageret lukker. Varerne bevares."
+    )
+
+    class Meta:
+        ordering = ["navn"]
+        verbose_name = "lagerlokation"
+        verbose_name_plural = "lagerlokationer"
+
+    def __str__(self):
+        return self.navn if self.aktiv else f"{self.navn} (lukket)"
+
+
 class Vare(models.Model):
     navn = models.CharField(max_length=200)
     kategori = models.ForeignKey(
@@ -30,6 +49,14 @@ class Vare(models.Model):
         null=True,
         blank=True,
         related_name="varer",
+    )
+    lokation = models.ForeignKey(
+        Lokation,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="varer",
+        verbose_name="lagerlokation",
     )
     antal = models.IntegerField(default=0)
     beskrivelse = models.TextField(blank=True)

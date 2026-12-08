@@ -54,8 +54,11 @@ def etiketter_pdf(varer) -> bytes:
         c.drawString(tekst_x, y + højde / 2 + 2 * mm, navn)
         c.setFont("Courier", 9)
         c.drawString(tekst_x, y + højde / 2 - 4 * mm, vare.kode)
-        if vare.placering:
+        sted = " · ".join(
+            x for x in (vare.lokation.navn if vare.lokation_id else "", vare.placering) if x
+        )
+        if sted:
             c.setFont("Helvetica", 8)
-            c.drawString(tekst_x, y + højde / 2 - 9 * mm, vare.placering[:30])
+            c.drawString(tekst_x, y + højde / 2 - 9 * mm, sted[:34])
     c.save()
     return buf.getvalue()
