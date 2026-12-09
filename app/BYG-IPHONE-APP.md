@@ -1,55 +1,86 @@
-# Byg Lagerstyring som en rigtig iPhone-app
+# Installér Lagerstyring på udvalgte iPhones
 
 Appen er skrevet i React Native, så den bliver bygget som en ægte native iOS-app.
-Her bygges den i skyen med **EAS** (Expo Application Services) og installeres via **TestFlight**.
-Du behøver ikke en Mac eller Xcode.
+Den kommer **ikke** i App Store. I stedet installeres den direkte på de telefoner, I
+selv registrerer (Apples "ad hoc"-distribution). Bygget laves i skyen med **EAS**
+(Expo Application Services), så du behøver ikke en Mac eller Xcode.
 
 ## Det skal du bruge (én gang)
 
 1. **Apple Developer-konto** (99 $ om året): <https://developer.apple.com/programs/>.
-   Det kan tage op til et par dage, før Apple har godkendt den.
+   Den kræves også, når appen ikke kommer i App Store. Godkendelsen kan tage et par dage.
 2. **Expo-konto** (gratis): <https://expo.dev/signup>. Du har sikkert allerede en fra Expo Go.
-3. **TestFlight** fra App Store på din iPhone.
 
-## Første build
+Kør resten i mappen `app/` på din computer.
 
-Kør i mappen `app/`:
+## 1. Log ind og opret projektet
 
 ```bash
 npm install
-npx eas-cli@latest login          # log ind med din Expo-konto
-npx eas-cli@latest init           # opretter projektet hos Expo og skriver id i app.json
-npx eas-cli@latest build --platform ios --profile production
+npx eas-cli@latest login     # din Expo-konto
+npx eas-cli@latest init      # skriver projektets id i app.json – commit den ændring
 ```
 
-Undervejs spørger EAS om du vil logge ind med din Apple-konto, så den selv kan lave
-certifikater og provisioning. Svar **ja** til det hele.
-
-Bygget tager typisk 10–20 minutter. Når det er færdigt:
+## 2. Registrér telefonerne
 
 ```bash
-npx eas-cli@latest submit --platform ios --latest
+npx eas-cli@latest device:create
 ```
 
-Det sender appen til App Store Connect. Efter 5–15 minutter kan du i
-[App Store Connect](https://appstoreconnect.apple.com) → din app → **TestFlight** tilføje
-dig selv som tester. Så dukker **Lagerstyring** op i TestFlight-appen og kan installeres.
+Vælg **"Website"**. Du får et link og en QR-kode. Åbn linket i **Safari** på hver telefon,
+der skal have appen, og installér den lille profil, som siden beder om
+(Indstillinger → "Profil hentet" → Installér). Så er telefonens id registreret hos Apple.
 
-Husk at committe ændringen i `app.json` fra `eas init` (`extra.eas.projectId`).
+Send gerne linket til kollegerne, så de selv kan gøre det. Se de registrerede telefoner med
+`npx eas-cli@latest device:list`.
 
-## Nye versioner
+## 3. Byg appen
+
+```bash
+npx eas-cli@latest build --platform ios --profile preview
+```
+
+Første gang spørger EAS, om den må logge ind på din Apple-konto og lave certifikat og
+provisioning-profil. Svar **ja** til det hele. Profilen kommer til at indeholde præcis de
+telefoner, du har registreret.
+
+Bygget tager typisk 10–20 minutter.
+
+## 4. Installér på telefonerne
+
+Når bygget er færdigt, viser EAS et link og en QR-kode (det kan også findes på
+<https://expo.dev> under projektet → Builds). Åbn det på hver telefon og tryk **Install**.
+
+Første gang skal **Udviklertilstand** slås til på telefonen (iOS 16 og nyere):
+Indstillinger → Anonymitet & sikkerhed → Udviklertilstand → slå til og genstart.
+
+## Ny telefon eller ny version
+
+- **Ny telefon:** registrér den (trin 2), og byg igen (trin 3). EAS spørger om de nye
+  telefoner skal med i profilen. Svar ja. Telefoner der ikke er registreret, kan ikke
+  installere appen.
+- **Ny version:** byg igen (trin 3), og installér fra det nye link. Data på telefonen bevares.
+
+Apple tillader op til 100 iPhones pr. år på kontoen. Appens certifikat udløber efter et år,
+så byg en ny version mindst én gang om året.
+
+## Server-adressen
+
+- Appen kan tale med Django på jeres lokale netværk via `http://`, fx `192.168.1.20:8000`.
+- Skal appen bruges uden for kontoret, skal Django ligge på en server med **https**.
+  Så skriver I fx `https://lager.ditfirma.dk` i Server-feltet.
+
+## Alternativ: TestFlight
+
+Bliver der mange telefoner, eller vil I slippe for at registrere hver telefon, kan appen
+også deles via TestFlight uden at komme i App Store:
 
 ```bash
 npx eas-cli@latest build --platform ios --profile production --auto-submit
 ```
 
-Byggenummeret tælles automatisk op. Når Apple har behandlet bygget, kan du opdatere appen i TestFlight.
-
-## Server-adressen
-
-- Den færdige app kan tale med Django på dit lokale netværk via `http://`, fx `192.168.1.20:8000`.
-- Skal appen bruges uden for kontoret, skal Django ligge på en server med **https**.
-  Så skriver du fx `https://lager.ditfirma.dk` i Server-feltet.
+Inviter derefter testerne i [App Store Connect](https://appstoreconnect.apple.com) → TestFlight.
+TestFlight-builds udløber dog efter 90 dage.
 
 ## Android senere
 
@@ -59,5 +90,6 @@ Samme kode bygges til Android med:
 npx eas-cli@latest build --platform android --profile preview
 ```
 
-Det giver en `.apk`, du kan installere direkte. Til `http://`-adresser på Android skal
-der lige slås én indstilling til først. Sig til, når det bliver aktuelt.
+Det giver en `.apk`, som kan installeres direkte på telefonerne uden registrering.
+Til `http://`-adresser på Android skal der lige slås én indstilling til først. Sig til,
+når det bliver aktuelt.
