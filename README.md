@@ -86,4 +86,4 @@ cd app && npx tsc --noEmit
 
 - **Drift:** sæt `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0` og `DJANGO_ALLOWED_HOSTS` og kør bag HTTPS.
   En rigtig app-build (App Store/TestFlight) kræver HTTPS til serveren.
-- **Installér appen på udvalgte iPhones (uden App Store) og Android:** se [app/BYG-IPHONE-APP.md](app/BYG-IPHONE-APP.md).
+- **Installér appen på iPhone (gratis via Mac/Xcode, eller på udvalgte telefoner uden App Store) og Android:** se [app/BYG-IPHONE-APP.md](app/BYG-IPHONE-APP.md).

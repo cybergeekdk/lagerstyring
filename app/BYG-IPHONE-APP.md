@@ -1,11 +1,80 @@
-# Installér Lagerstyring på udvalgte iPhones
+# Installér Lagerstyring på iPhone
+
+Der er to veje:
+
+- **Gratis, på din egen iPhone** med din Mac og et almindeligt Apple-ID (nedenfor).
+  Appen skal geninstalleres hver 7. dag.
+- **Udvalgte telefoner uden App Store** med en betalt Apple Developer-konto (længere nede).
+  Appen holder et år, og kolleger kan selv installere den.
+
+---
+
+## Gratis: din egen iPhone via Mac og Xcode
+
+### Det skal du bruge (én gang)
+
+1. **Xcode** fra Mac App Store. Åbn det én gang, og lad det installere det ekstra, det beder om.
+2. **CocoaPods**: kør `brew install cocoapods` i Terminal. Har du ikke Homebrew, så se <https://brew.sh>.
+3. **Dit Apple-ID i Xcode**: Xcode → Settings → Accounts → **+** → Apple ID. Det er gratis
+   og giver et "Personal Team".
+4. **Udviklertilstand på iPhonen**: Indstillinger → Anonymitet & sikkerhed →
+   Udviklertilstand → slå til og genstart. (Punktet dukker først op, når telefonen har været
+   tilsluttet Xcode én gang.)
+
+### Byg og installér
+
+Tilslut iPhonen med kabel, lås den op, og tryk **Stol på** hvis den spørger. Kør så i mappen `app/`:
+
+```bash
+npm install
+npx expo prebuild --platform ios
+open ios/Lagerstyring.xcworkspace
+```
+
+I Xcode: vælg **Lagerstyring** i venstre side → fanen **Signing & Capabilities** →
+**Team**: vælg dit navn (Personal Team). Får du en fejl om bundle identifier, så ret
+`dk.cybergeek.lagerstyring` til noget unikt, fx `dk.ditnavn.lagerstyring`, både i Xcode og
+i `app.json`. Luk Xcode igen.
+
+```bash
+npx expo run:ios --device --configuration Release
+```
+
+Vælg din iPhone på listen. Release-bygget betyder, at appen kører selv uden at computeren
+skal være tændt.
+
+Første gang appen åbnes på telefonen, siger iOS at udvikleren ikke er godkendt. Gå til
+Indstillinger → Generelt → **VPN og enhedsadministration** → dit Apple-ID → **Stol på**.
+
+### Hver 7. dag
+
+Med gratis Apple-ID udløber appen efter 7 dage og vil ikke længere åbne. Tilslut telefonen
+og kør igen:
+
+```bash
+npx expo run:ios --device --configuration Release
+```
+
+Data på telefonen (login, gemte varer og ventende udtag) bevares.
+
+Efter `git pull` med ændringer i `app.json` eller nye pakker: kør
+`npx expo prebuild --platform ios --clean` først og vælg Team i Xcode igen.
+
+### Endnu simplere: Expo Go
+
+Til test virker **Expo Go** stadig gratis og uden udløb: kør `npx expo start` og scan
+QR-koden. Appen kører så kun, mens computeren kører `expo start`.
+
+---
+
+## Udvalgte telefoner uden App Store (kræver Apple Developer-konto)
 
 Appen er skrevet i React Native, så den bliver bygget som en ægte native iOS-app.
 Den kommer **ikke** i App Store. I stedet installeres den direkte på de telefoner, I
 selv registrerer (Apples "ad hoc"-distribution). Bygget laves i skyen med **EAS**
 (Expo Application Services), så du behøver ikke en Mac eller Xcode.
 
-## Det skal du bruge (én gang)
+### Det skal du bruge (én gang)
 
 1. **Apple Developer-konto** (99 $ om året): <https://developer.apple.com/programs/>.
    Den kræves også, når appen ikke kommer i App Store. Godkendelsen kan tage et par dage.
@@ -13,7 +82,7 @@ selv registrerer (Apples "ad hoc"-distribution). Bygget laves i skyen med **EAS*
 
 Kør resten i mappen `app/` på din computer.
 
-## 1. Log ind og opret projektet
+### 1. Log ind og opret projektet
 
 ```bash
 npm install
@@ -21,7 +90,7 @@ npx eas-cli@latest login     # din Expo-konto
 npx eas-cli@latest init      # skriver projektets id i app.json – commit den ændring
 ```
 
-## 2. Registrér telefonerne
+### 2. Registrér telefonerne
 
 ```bash
 npx eas-cli@latest device:create
@@ -34,7 +103,7 @@ der skal have appen, og installér den lille profil, som siden beder om
 Send gerne linket til kollegerne, så de selv kan gøre det. Se de registrerede telefoner med
 `npx eas-cli@latest device:list`.
 
-## 3. Byg appen
+### 3. Byg appen
 
 ```bash
 npx eas-cli@latest build --platform ios --profile preview
@@ -46,7 +115,7 @@ telefoner, du har registreret.
 
 Bygget tager typisk 10–20 minutter.
 
-## 4. Installér på telefonerne
+### 4. Installér på telefonerne
 
 Når bygget er færdigt, viser EAS et link og en QR-kode (det kan også findes på
 <https://expo.dev> under projektet → Builds). Åbn det på hver telefon og tryk **Install**.
@@ -54,7 +123,7 @@ Når bygget er færdigt, viser EAS et link og en QR-kode (det kan også findes p
 Første gang skal **Udviklertilstand** slås til på telefonen (iOS 16 og nyere):
 Indstillinger → Anonymitet & sikkerhed → Udviklertilstand → slå til og genstart.
 
-## Ny telefon eller ny version
+### Ny telefon eller ny version
 
 - **Ny telefon:** registrér den (trin 2), og byg igen (trin 3). EAS spørger om de nye
   telefoner skal med i profilen. Svar ja. Telefoner der ikke er registreret, kan ikke
