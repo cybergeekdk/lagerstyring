@@ -44,6 +44,8 @@ npx expo start
 
 Scan QR-koden i terminalen med iPhonens kamera, så åbner appen i Expo Go.
 
+Vil du have appen installeret som en rigtig app med eget ikon, så se [app/BYG-IPHONE-APP.md](app/BYG-IPHONE-APP.md).
+
 Log ind i appen med:
 - **Server:** computerens IP-adresse og Djangos port 8000, fx `192.168.1.20:8000`. Brug ikke Expo-adressen med port 8081, den er kun til at åbne appen.
   (find IP'en på Mac med `ipconfig getifaddr en0`, på Windows med `ipconfig`)
@@ -84,4 +86,4 @@ cd app && npx tsc --noEmit
 
 - **Drift:** sæt `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0` og `DJANGO_ALLOWED_HOSTS` og kør bag HTTPS.
   En rigtig app-build (App Store/TestFlight) kræver HTTPS til serveren.
-- **App Store og Android:** byg med EAS (`npx eas-cli@latest build`), som ikke kræver Mac eller Xcode.
+- **Rigtig iPhone-app (TestFlight/App Store) og Android:** se [app/BYG-IPHONE-APP.md](app/BYG-IPHONE-APP.md).
