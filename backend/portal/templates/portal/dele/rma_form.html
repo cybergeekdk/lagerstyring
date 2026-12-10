@@ -1,0 +1,45 @@
+<form {% if sag %}hx-post="{% url 'portal:rma_ret' sag.pk %}"{% else %}hx-post="{% url 'portal:rma_ny' %}"{% endif %} hx-target="#modal-indhold" class="rma-form">
+  <div class="dialog-hoved">
+    <div>
+      <h2>{% if sag %}{{ sag.nummer }}{% else %}Ny RMA-sag{% endif %}</h2>
+      {% if sag %}<span class="lille daempet">Oprettet {{ sag.oprettet|date:"j. b Y H:i" }}{% if sag.oprettet_af %} af {{ sag.oprettet_af.get_full_name|default:sag.oprettet_af.username }}{% endif %} · rettet {{ sag.opdateret|date:"j. b H:i" }}</span>{% endif %}
+    </div>
+    <button type="button" class="luk" data-luk aria-label="Luk">{% include "portal/ikon.html" with navn="luk" %}</button>
+  </div>
+  <div class="dialog-krop">
+    {% if form.non_field_errors %}<div class="fejlboks">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="felter">
+      {% include "portal/dele/felt.html" with f=form.sted hel=True %}
+      {% include "portal/dele/felt.html" with f=form.lokation %}
+      {% include "portal/dele/felt.html" with f=form.status %}
+      {% include "portal/dele/felt.html" with f=form.beskrivelse hel=True %}
+      {% if sag %}{% include "portal/dele/felt.html" with f=form.leverandoer_rmanr %}{% endif %}
+    </div>
+
+    <h3 class="rma-overskrift">Varer på sagen</h3>
+    {% if linjer.non_form_errors %}<div class="fejlboks">{{ linjer.non_form_errors|join:" " }}</div>{% endif %}
+    {{ linjer.management_form }}
+    <table class="rma-linjer">
+      <thead><tr><th>Produkt</th><th style="width:22%">Serienr.</th><th style="width:90px">Antal</th><th style="width:44px"></th></tr></thead>
+      <tbody id="rma-linjer">
+        {% for f in linjer %}{% include "portal/dele/rma_linje.html" %}{% endfor %}
+      </tbody>
+    </table>
+    <template id="rma-linje-skabelon">{% include "portal/dele/rma_linje.html" with f=linjer.empty_form %}</template>
+    <button type="button" class="knap lille" data-tilfoej-linje style="margin-top:10px">{% include "portal/ikon.html" with navn="plus" %} Tilføj vare</button>
+    <span class="hjaelp lille daempet" style="margin-left:8px">Vælg fra listen for at koble til en vare på lageret, eller skriv et produktnavn.</span>
+    <datalist id="rma-vareliste">
+      {% for v in vareliste %}<option value="{{ v.navn }} ({{ v.kode }})">{{ v.lokation.navn|default:"" }}</option>{% endfor %}
+    </datalist>
+  </div>
+  <div class="dialog-fod">
+    {% if sag %}
+    <button type="button" class="knap fare" hx-post="{% url 'portal:rma_slet' sag.pk %}"
+            hx-confirm="Slet {{ sag.nummer }}?">{% include "portal/ikon.html" with navn="slet" %} Slet</button>
+    {% endif %}
+    <div class="hoejre-side">
+      <button type="button" class="knap" data-luk>Annullér</button>
+      <button type="submit" class="knap primaer">{% include "portal/ikon.html" with navn="tjek" %} {% if sag %}Gem ændringer{% else %}Opret RMA-sag{% endif %}</button>
+    </div>
+  </div>
+</form>

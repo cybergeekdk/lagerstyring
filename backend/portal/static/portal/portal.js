@@ -64,3 +64,26 @@
     opdaterValg();
   };
 })();
+
+// RMA-sag: tilføj og fjern varelinjer (Django formset)
+(function () {
+  document.addEventListener("click", (e) => {
+    const form = e.target.closest(".rma-form");
+    if (!form) return;
+    if (e.target.closest("[data-tilfoej-linje]")) {
+      const total = form.querySelector('input[name$="-TOTAL_FORMS"]');
+      const n = Number(total.value);
+      const html = document.getElementById("rma-linje-skabelon").innerHTML.replace(/__prefix__/g, n);
+      document.getElementById("rma-linjer").insertAdjacentHTML("beforeend", html);
+      total.value = n + 1;
+      const rækker = form.querySelectorAll("tr.rma-linje");
+      rækker[rækker.length - 1].querySelector('input[name$="-produkt"]').focus();
+    }
+    const fjern = e.target.closest("[data-fjern-linje]");
+    if (fjern) {
+      const række = fjern.closest("tr");
+      række.querySelector('input[name$="-DELETE"]').checked = true;
+      række.hidden = true;
+    }
+  });
+})();

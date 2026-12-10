@@ -24,6 +24,7 @@
       <a href="{% url 'portal:lagre' %}" class="{% if side == 'lagre' %}aktiv{% endif %}">{% include "portal/ikon.html" with navn="lager" %} Lagre</a>
       <a href="{% url 'portal:kategorier' %}" class="{% if side == 'kategorier' %}aktiv{% endif %}">{% include "portal/ikon.html" with navn="tag" %} Kategorier</a>
       <a href="{% url 'portal:udtag' %}" class="{% if side == 'udtag' %}aktiv{% endif %}">{% include "portal/ikon.html" with navn="udtag" %} Udtag</a>
+      <a href="{% url 'portal:rma' %}" class="{% if side == 'rma' %}aktiv{% endif %}">{% include "portal/ikon.html" with navn="rma" %} RMA-sager</a>
     </nav>
     <div class="bund">
       <div class="bruger">
@@ -47,6 +48,9 @@
         <div id="soeg-resultater" class="soeg-resultater"></div>
       </div>
       <div class="handlinger">
+        <button class="knap" hx-get="{% url 'portal:rma_ny' %}" hx-target="#modal-indhold">
+          {% include "portal/ikon.html" with navn="rma" %} Ny RMA-sag
+        </button>
         <button class="knap primaer" hx-get="{% url 'portal:vare_ny' %}" hx-target="#modal-indhold">
           {% include "portal/ikon.html" with navn="plus" %} Ny vare
         </button>

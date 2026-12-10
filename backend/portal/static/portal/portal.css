@@ -130,7 +130,7 @@ label { font-weight: 600; font-size: .85rem; color: #33425a; }
 .kort-hoved { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 6px; gap: 12px; }
 .kort-krop { padding: 12px 20px 20px; }
 
-.tal-raekke { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 22px; }
+.tal-raekke { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-bottom: 22px; }
 .tal-kort { padding: 18px 20px; display: flex; gap: 14px; align-items: center; color: inherit; }
 a.tal-kort:hover { text-decoration: none; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(16, 34, 56, .1); }
 .tal-kort .boble { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; flex: none; }
@@ -310,4 +310,16 @@ dialog#modal[open] { animation: ind .18s ease-out; }
   .vare-dialog, .felter, .login-side { grid-template-columns: 1fr; }
   .login-billede { display: none; }
   .skjul-mobil { display: none; }
+}
+
+/* ---------- RMA ---------- */
+.rma-overskrift { font-size: 1rem; margin: 22px 0 8px; }
+.rma-linjer th { padding: 6px 8px 6px 0; }
+.rma-linjer td { padding: 4px 8px 4px 0; vertical-align: top; border: 0; }
+.rma-linjer input { width: 100%; }
+.rma-linjer .fejl { display: block; color: var(--roed); font-size: .8rem; margin-top: 2px; }
+.ikon-knap { padding: 8px; }
+.ikon-knap .ikon { margin: 0; }
+@media (max-width: 1600px) and (min-width: 1101px) {
+  .tal-raekke { grid-template-columns: repeat(3, 1fr); }
 }

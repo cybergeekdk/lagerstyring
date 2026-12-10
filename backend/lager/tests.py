@@ -226,3 +226,71 @@ class LokationTest(TestCase):
 
     def test_etiket_med_lokation(self):
         self.assertTrue(etiketter_pdf(Vare.objects.select_related("lokation")).startswith(b"%PDF"))
+
+
+class RMAApiTest(TestCase):
+    def setUp(self):
+        from .models import RMASag  # noqa: F401
+
+        self.bruger = User.objects.create_user("tekniker", password="pw")
+        self.lager = Lokation.objects.create(navn="Fredericia")
+        self.vare = Vare.objects.create(navn="Balise", antal=4, lokation=self.lager)
+        self.client = APIClient()
+        self.client.force_authenticate(self.bruger)
+
+    def data(self, **kw):
+        d = {
+            "klient_id": "rma-1",
+            "sted": "Kolding st., spor 2",
+            "lokation_id": self.lager.pk,
+            "beskrivelse": "Balisen svarer ikke efter lynnedslag.",
+            "linjer": [
+                {"kode": self.vare.kode.lower(), "antal": 2, "serienr": "SN-1"},
+                {"produktnavn": "Kabelsko 16 mm", "antal": 10},
+            ],
+        }
+        d.update(kw)
+        return d
+
+    def test_opret_sag_med_flere_varer(self):
+        from .models import RMASag
+
+        r = self.client.post("/api/rma/", self.data(), format="json")
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(r.data["nummer"], f"RMA-{r.data['id']:04d}")
+        self.assertEqual(r.data["status"], "ny")
+        self.assertEqual(r.data["lokation"], "Fredericia")
+        self.assertEqual(
+            [(l["produktnavn"], l["kode"], l["antal"]) for l in r.data["linjer"]],
+            [("Balise", self.vare.kode, 2), ("Kabelsko 16 mm", "", 10)],
+        )
+        sag = RMASag.objects.get()
+        self.assertEqual(sag.oprettet_af, self.bruger)
+        # Lagerbeholdningen røres ikke
+        self.vare.refresh_from_db()
+        self.assertEqual(self.vare.antal, 4)
+
+    def test_samme_klient_id_opretter_ikke_to_gange(self):
+        from .models import RMASag
+
+        self.client.post("/api/rma/", self.data(), format="json")
+        r = self.client.post("/api/rma/", self.data(), format="json")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(RMASag.objects.count(), 1)
+
+    def test_kraever_varer_sted_og_beskrivelse(self):
+        r = self.client.post("/api/rma/", self.data(linjer=[]), format="json")
+        self.assertEqual(r.status_code, 400)
+        r = self.client.post("/api/rma/", self.data(sted="", beskrivelse=""), format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("sted", r.data)
+        r = self.client.post("/api/rma/", self.data(linjer=[{"antal": 1}]), format="json")
+        self.assertEqual(r.status_code, 400)
+
+    def test_liste_viser_kun_egne_sager(self):
+        self.client.post("/api/rma/", self.data(), format="json")
+        anden = User.objects.create_user("anden", password="pw")
+        self.client.force_authenticate(anden)
+        self.assertEqual(self.client.get("/api/rma/").data, [])
+        self.client.force_authenticate(self.bruger)
+        self.assertEqual(len(self.client.get("/api/rma/").data), 1)
