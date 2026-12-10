@@ -20,6 +20,7 @@ import { hentGemtServer, hentSession, login, logud, Session, Vare } from './src/
 import { useLager } from './src/lager';
 import { Dashboard, Fane as FaneNavn } from './src/Dashboard';
 import { Menu } from './src/Menu';
+import { Rma } from './src/Rma';
 
 const BAGGRUND = require('./assets/baggrund.jpg');
 
@@ -159,6 +160,7 @@ function Hovedskaerm({ session, onLogud }: { session: Session; onLogud: () => vo
         {fane === 'hjem' && <Dashboard session={session} lager={lager} onGaaTil={setFane} />}
         {fane === 'scan' && <ScanSkaerm lager={lager} />}
         {fane === 'varer' && <VareListe lager={lager} />}
+        {fane === 'rma' && <Rma session={session} lager={lager} onLogud={onLogud} />}
         {fane === 'menu' && <Menu session={session} lager={lager} onLogud={onLogud} />}
       </View>
       <View style={styles.faner}>
@@ -169,6 +171,7 @@ function Hovedskaerm({ session, onLogud }: { session: Session; onLogud: () => vo
           aktiv={fane === 'varer'}
           onPress={() => setFane('varer')}
         />
+        <Fane tekst="RMA" aktiv={fane === 'rma'} onPress={() => setFane('rma')} />
         <Fane tekst="Menu" aktiv={fane === 'menu'} onPress={() => setFane('menu')} />
       </View>
     </View>
@@ -589,7 +592,7 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === 'ios' ? 24 : 8,
   },
   fane: { flex: 1, alignItems: 'center', paddingVertical: 12 },
-  faneTekst: { fontSize: 16, color: '#777' },
+  faneTekst: { fontSize: 15, color: '#777' },
   faneAktiv: { color: '#1565c0', fontWeight: '700' },
   stepper: { flexDirection: 'row', alignItems: 'center', marginVertical: 16 },
   stepKnap: {

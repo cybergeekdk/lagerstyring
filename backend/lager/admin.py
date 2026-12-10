@@ -5,7 +5,7 @@ from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.utils.html import format_html
 
-from .models import Kategori, Lokation, Udtag, Vare
+from .models import Kategori, Lokation, RMALinje, RMASag, Udtag, Vare
 from .qr import etiketter_pdf, qr_png
 
 
@@ -118,6 +118,33 @@ class UdtagAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+class RMALinjeInline(admin.TabularInline):
+    model = RMALinje
+    extra = 0
+    min_num = 1
+    fields = ("vare", "produktnavn", "serienr", "antal")
+    autocomplete_fields = ("vare",)
+
+
+@admin.register(RMASag)
+class RMASagAdmin(admin.ModelAdmin):
+    list_display = ("nummer", "sted", "lokation", "status", "leverandoer_rmanr", "oprettet_af", "oprettet")
+    list_filter = ("status", "lokation")
+    search_fields = ("id", "sted", "beskrivelse", "leverandoer_rmanr", "linjer__produktnavn", "linjer__serienr")
+    list_select_related = ("lokation", "oprettet_af")
+    readonly_fields = ("oprettet_af", "oprettet", "opdateret")
+    inlines = [RMALinjeInline]
+
+    @admin.display(description="Nummer", ordering="id")
+    def nummer(self, obj):
+        return obj.nummer
+
+    def save_model(self, request, obj, form, change):
+        if not obj.oprettet_af_id:
+            obj.oprettet_af = request.user
+        super().save_model(request, obj, form, change)
 
 
 admin.site.site_header = "Lagerstyring"

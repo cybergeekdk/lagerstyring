@@ -30,6 +30,10 @@
     <div class="boble lilla">{% include "portal/ikon.html" with navn="udtag" %}</div>
     <div><b>{{ tal.udtag_i_dag }}</b><span>Stk. taget i dag</span></div>
   </a>
+  <a class="kort tal-kort" href="{% url 'portal:rma' %}?status=aaben">
+    <div class="boble {% if tal.rma_aabne %}orange{% else %}blaa{% endif %}">{% include "portal/ikon.html" with navn="rma" %}</div>
+    <div><b>{{ tal.rma_aabne }}</b><span>Åbne RMA-sager</span></div>
+  </a>
 </section>
 
 <div class="gitter-2">
