@@ -5,7 +5,7 @@ import { hentMig, Mig, Session } from './api';
 import { useLager } from './lager';
 
 type Lager = ReturnType<typeof useLager>;
-export type Fane = 'hjem' | 'scan' | 'varer' | 'menu';
+export type Fane = 'hjem' | 'scan' | 'varer' | 'rma' | 'menu';
 
 const LAV_BEHOLDNING = 2; // varer med højst så mange stk. regnes som "næsten udsolgt"
 
@@ -61,6 +61,17 @@ export function Dashboard({
         <View>
           <Text style={s.scanTekst}>Scan vare</Text>
           <Text style={s.scanUnder}>Når du tager noget fra hylden</Text>
+        </View>
+      </Pressable>
+
+      <Pressable
+        onPress={() => onGaaTil('rma')}
+        style={({ pressed }) => [s.rmaKnap, pressed && { opacity: 0.8 }]}
+      >
+        <Text style={s.rmaIkon}>⚠</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={s.rmaTekst}>Opret RMA-sag</Text>
+          <Text style={s.rmaUnder}>Fejlmeld defekte varer der skal retur</Text>
         </View>
       </Pressable>
 
@@ -187,6 +198,20 @@ const s = StyleSheet.create({
   scanIkon: { fontSize: 44, color: '#fff' },
   scanTekst: { fontSize: 24, fontWeight: '700', color: '#fff' },
   scanUnder: { fontSize: 14, color: '#d6e4ff', marginTop: 2 },
+  rmaKnap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: '#f0c48a',
+  },
+  rmaIkon: { fontSize: 30, color: '#e65100' },
+  rmaTekst: { fontSize: 19, fontWeight: '700', color: '#1b2b40' },
+  rmaUnder: { fontSize: 14, color: '#555', marginTop: 2 },
   felter: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 16 },
   felt: {
     flexBasis: '47%',

@@ -1,0 +1,32 @@
+{% extends "portal/base.html" %}
+{% block titel %}RMA-sager{% endblock %}
+{% block indhold %}
+<div class="sidehoved">
+  <div>
+    <h1>RMA-sager</h1>
+    <p>Fejlmeldte varer der skal retur. Oprettes her eller i appen. Klik på en sag for at rette den.</p>
+  </div>
+  <button class="knap primaer" hx-get="{% url 'portal:rma_ny' %}" hx-target="#modal-indhold">{% include "portal/ikon.html" with navn="plus" %} Ny RMA-sag</button>
+</div>
+<section class="kort tabel-kort">
+  <form id="rma-filter" class="filtre" method="get" hx-get="{% url 'portal:rma' %}" hx-target="#rma-tabel" hx-push-url="true"
+        hx-trigger="input changed delay:250ms from:#rma-q, change">
+    <div class="soegefelt">
+      {% include "portal/ikon.html" with navn="soeg" %}
+      <input id="rma-q" type="search" name="q" value="{{ filtre.q }}" placeholder="RMA-nr., sted, produkt, serienr. …" autocomplete="off">
+    </div>
+    <select name="lager" aria-label="Lager">
+      <option value="">Alle lagre</option>
+      {% for l in lagre %}<option value="{{ l.pk }}" {% if filtre.lager == l.pk|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+    <div class="segment" role="radiogroup" aria-label="Status">
+      <label><input type="radio" name="status" value="" {% if not filtre.status %}checked{% endif %}>Alle</label>
+      <label><input type="radio" name="status" value="aaben" {% if filtre.status == "aaben" %}checked{% endif %}>Åbne</label>
+      {% for v, t in statusser %}<label><input type="radio" name="status" value="{{ v }}" {% if filtre.status == v %}checked{% endif %}>{{ t }}</label>{% endfor %}
+    </div>
+  </form>
+  <div id="rma-tabel" hx-get="{% url 'portal:rma' %}" hx-include="#rma-filter" hx-trigger="rmaOpdateret from:body" hx-target="this">
+    {% include "portal/dele/rma_tabel.html" %}
+  </div>
+</section>
+{% endblock %}

@@ -28,4 +28,8 @@ urlpatterns = [
     path("kategorier/<int:pk>/slet/", views.kategori_slet, name="kategori_slet"),
     path("udtag/", views.udtag, name="udtag"),
     path("udtag/csv/", views.udtag_csv, name="udtag_csv"),
+    path("rma/", views.rma, name="rma"),
+    path("rma/ny/", views.rma_ny, name="rma_ny"),
+    path("rma/<int:pk>/", views.rma_ret, name="rma_ret"),
+    path("rma/<int:pk>/slet/", views.rma_slet, name="rma_slet"),
 ]
