@@ -1,0 +1,16 @@
+{% for u in udtag %}
+<tr class="klikbar" hx-get="{% url 'portal:vare_ret' u.vare_id %}" hx-target="#modal-indhold">
+  <td><b>{{ u.tidspunkt|date:"j. b Y" }}</b><div class="under">{{ u.tidspunkt|date:"H:i" }}</div></td>
+  <td><div class="navn">{{ u.vare.navn }}</div><div class="under mono">{{ u.vare.kode }}</div></td>
+  <td class="skjul-mobil">{{ u.vare.lokation.navn|default:"–" }}</td>
+  <td><div style="display:flex;gap:8px;align-items:center"><span class="avatar" style="width:28px;height:28px;font-size:.8rem;background:#dbe6f3;color:#2f5d8f">{{ u.bruger.username|default:"?"|slice:":1" }}</span>{{ u.bruger.get_full_name|default:u.bruger.username|default:"Ukendt" }}</div></td>
+  <td class="hoejre"><span class="chip roed">−{{ u.antal }}</span></td>
+</tr>
+{% empty %}
+<tr><td colspan="5"><div class="tom-tilstand">{% include "portal/ikon.html" with navn="udtag" %}<div>Ingen udtag i perioden.</div></div></td></tr>
+{% endfor %}
+{% if udtag.has_next %}
+<tr id="flere-udtag" hx-get="{% url 'portal:udtag' %}{% querystring side=udtag.next_page_number %}" hx-trigger="revealed" hx-target="this" hx-swap="outerHTML">
+  <td colspan="5"><div class="indlaeser">Henter flere …</div></td>
+</tr>
+{% endif %}

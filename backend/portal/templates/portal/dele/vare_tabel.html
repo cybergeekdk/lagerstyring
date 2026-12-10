@@ -1,0 +1,17 @@
+<table>
+  <thead>
+    <tr>
+      <th style="width:36px"><input type="checkbox" id="vaelg-alle" class="vaelg" aria-label="Vælg alle"></th>
+      <th>Vare</th>
+      <th class="skjul-mobil">Lager</th>
+      <th class="skjul-mobil">Kategori</th>
+      <th class="skjul-mobil">Placering</th>
+      <th class="skjul-mobil">Serienr. / RMA</th>
+      <th class="hoejre">Antal</th>
+    </tr>
+  </thead>
+  <tbody id="vare-raekker">
+    {% include "portal/dele/vare_raekker.html" %}
+  </tbody>
+</table>
+<div class="resultat-info">{{ antal_fundet }} vare{{ antal_fundet|pluralize:"r" }}</div>

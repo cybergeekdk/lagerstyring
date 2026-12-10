@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework.authtoken",
     "lager",
+    "portal",
 ]
 
 MIDDLEWARE = [
@@ -133,6 +134,9 @@ MAILERS = {
 }
 
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+LOGIN_URL = "portal:login"
+LOGIN_REDIRECT_URL = "portal:dashboard"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [

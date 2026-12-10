@@ -1,0 +1,13 @@
+{% extends "portal/base.html" %}
+{% block titel %}Kategorier{% endblock %}
+{% block indhold %}
+<div class="sidehoved">
+  <div>
+    <h1>Kategorier</h1>
+    <p>Kategorier bruges til at filtrere varer i appen. Sletter du en kategori, beholdes varerne uden kategori.</p>
+  </div>
+</div>
+<section class="kort tabel-kort" id="kategori-liste" style="max-width:820px">
+  {% include "portal/dele/kategori_liste.html" %}
+</section>
+{% endblock %}

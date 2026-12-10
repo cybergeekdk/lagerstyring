@@ -1,0 +1,22 @@
+{% for l in lagre %}
+<article class="kort lager-kort {% if not l.aktiv %}lukket{% endif %}">
+  <div class="top">
+    <div>
+      <h2>{{ l.navn }}</h2>
+      {% if l.by or l.adresse %}<div class="adr">{% include "portal/ikon.html" with navn="kort" %}{{ l.adresse }}{% if l.adresse and l.by %}, {% endif %}{{ l.by }}</div>{% endif %}
+    </div>
+    {% if l.aktiv %}<span class="chip groen">Aktiv</span>{% else %}<span class="chip graa">Lukket</span>{% endif %}
+  </div>
+  <div class="lager-tal">
+    <div><b>{{ l.n_varer }}</b><span>varer</span></div>
+    <div><b>{{ l.stk }}</b><span>stk.</span></div>
+    <div><b {% if l.udsolgt %}style="color:var(--roed)"{% endif %}>{{ l.udsolgt }}</b><span>udsolgt</span></div>
+  </div>
+  <div class="bund">
+    <a class="knap lille" href="{% url 'portal:varer' %}?lager={{ l.pk }}">{% include "portal/ikon.html" with navn="kasse" %} Se varer</a>
+    <button class="knap lille" hx-get="{% url 'portal:lager_ret' l.pk %}" hx-target="#modal-indhold">{% include "portal/ikon.html" with navn="ret" %} Ret</button>
+  </div>
+</article>
+{% empty %}
+<div class="kort tom-tilstand" style="grid-column:1/-1">{% include "portal/ikon.html" with navn="lager" %}<div>Ingen lagre endnu. Opret det første med knappen øverst.</div></div>
+{% endfor %}

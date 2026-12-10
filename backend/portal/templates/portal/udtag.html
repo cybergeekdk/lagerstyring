@@ -1,0 +1,37 @@
+{% extends "portal/base.html" %}
+{% block titel %}Udtag{% endblock %}
+{% block indhold %}
+<div class="sidehoved">
+  <div>
+    <h1>Udtag</h1>
+    <p>Alt hvad der er taget fra lagrene med appen, med bruger og tidspunkt.</p>
+  </div>
+  <button class="knap" type="button" onclick="window.location='{% url 'portal:udtag_csv' %}?' + new URLSearchParams(new FormData(document.getElementById('udtag-filter')))">
+    {% include "portal/ikon.html" with navn="download" %} Hent som CSV (Excel)
+  </button>
+</div>
+<section class="kort tabel-kort">
+  <form id="udtag-filter" class="filtre" method="get" hx-get="{% url 'portal:udtag' %}" hx-target="#udtag-tabel" hx-push-url="true"
+        hx-trigger="input changed delay:250ms from:#udtag-q, change">
+    <div class="soegefelt">
+      {% include "portal/ikon.html" with navn="soeg" %}
+      <input id="udtag-q" type="search" name="q" value="{{ filtre.q }}" placeholder="Varenavn eller kode" autocomplete="off">
+    </div>
+    <select name="lager" aria-label="Lager">
+      <option value="">Alle lagre</option>
+      {% for l in lagre %}<option value="{{ l.pk }}" {% if filtre.lager == l.pk|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+    <select name="bruger" aria-label="Bruger">
+      <option value="">Alle brugere</option>
+      {% for b in brugere %}<option value="{{ b.pk }}" {% if filtre.bruger == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.get_full_name|default:b.username }}</option>{% endfor %}
+    </select>
+    <div class="segment" role="radiogroup" aria-label="Periode">
+      <label><input type="radio" name="periode" value="i_dag" {% if filtre.periode == "i_dag" %}checked{% endif %}>I dag</label>
+      <label><input type="radio" name="periode" value="7" {% if filtre.periode == "7" %}checked{% endif %}>7 dage</label>
+      <label><input type="radio" name="periode" value="30" {% if filtre.periode == "30" %}checked{% endif %}>30 dage</label>
+      <label><input type="radio" name="periode" value="" {% if not filtre.periode %}checked{% endif %}>Alle</label>
+    </div>
+  </form>
+  <div id="udtag-tabel">{% include "portal/dele/udtag_tabel.html" %}</div>
+</section>
+{% endblock %}
