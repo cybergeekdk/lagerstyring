@@ -229,6 +229,11 @@ function Hjaelp() {
   return (
     <ScrollView contentContainerStyle={s.indhold}>
       <Text style={s.overskrift}>Hjælp</Text>
+      <Afsnit titel="Startsiden">
+        Appen åbner på Hjem, som viser dit lager, hvor mange varer og stk. der er, hvad der er
+        udsolgt eller næsten udsolgt, og dine seneste udtag. Tryk "Scan vare" for at scanne.
+        Træk ned for at hente de nyeste tal.
+      </Afsnit>
       <Afsnit titel="Tag en vare fra hylden">
         Gå til fanen Scan og peg kameraet mod varens QR-etiket. Vælg hvor mange du tager med − og +,
         og tryk "Tag". Antallet trækkes fra lageret med det samme.

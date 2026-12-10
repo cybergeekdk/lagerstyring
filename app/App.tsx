@@ -18,6 +18,7 @@ import {
 
 import { hentGemtServer, hentSession, login, logud, Session, Vare } from './src/api';
 import { useLager } from './src/lager';
+import { Dashboard, Fane as FaneNavn } from './src/Dashboard';
 import { Menu } from './src/Menu';
 
 const BAGGRUND = require('./assets/baggrund.jpg');
@@ -136,7 +137,7 @@ type Lager = ReturnType<typeof useLager>;
 
 function Hovedskaerm({ session, onLogud }: { session: Session; onLogud: () => void }) {
   const lager = useLager(session, onLogud);
-  const [fane, setFane] = useState<'scan' | 'varer' | 'menu'>('scan');
+  const [fane, setFane] = useState<FaneNavn>('hjem');
 
   if (!lager.klar) return <ActivityIndicator style={{ flex: 1 }} />;
 
@@ -155,11 +156,13 @@ function Hovedskaerm({ session, onLogud }: { session: Session; onLogud: () => vo
         </Pressable>
       )}
       <View style={{ flex: 1 }}>
+        {fane === 'hjem' && <Dashboard session={session} lager={lager} onGaaTil={setFane} />}
         {fane === 'scan' && <ScanSkaerm lager={lager} />}
         {fane === 'varer' && <VareListe lager={lager} />}
         {fane === 'menu' && <Menu session={session} lager={lager} onLogud={onLogud} />}
       </View>
       <View style={styles.faner}>
+        <Fane tekst="Hjem" aktiv={fane === 'hjem'} onPress={() => setFane('hjem')} />
         <Fane tekst="Scan" aktiv={fane === 'scan'} onPress={() => setFane('scan')} />
         <Fane
           tekst={`Varer (${lager.varer.length})`}

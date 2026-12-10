@@ -52,6 +52,7 @@ Log ind i appen med:
 - **Brugernavn og adgangskode:** en bruger fra Django admin
 
 ### Sådan virker appen
+- **Hjem** er startsiden med overblik over dit lager: antal varer og stk., udsolgte og næsten udsolgte varer (højst 2 stk.), dine seneste udtag og en stor **Scan vare**-knap.
 - **Alle varer hentes automatisk ned på telefonen**, når appen starter, hvert minut og når du åbner den igen. Tryk på linjen øverst, eller træk ned i varelisten, for at hente med det samme.
 - **Scan** en vare, når du tager den fra hylden. Vælg antal og tryk "Tag". Antallet trækkes fra lageret, og udtaget logges med bruger og tidspunkt.
 - **Uden net** virker scanning stadig ud fra de gemte varer. Udtag gemmes på telefonen og sendes automatisk, når der er forbindelse igen. Det samme udtag tælles aldrig to gange.
