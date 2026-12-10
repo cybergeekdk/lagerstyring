@@ -1,0 +1,38 @@
+{% load static %}<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log ind · Lagerstyring</title>
+  <link rel="icon" href="{% static 'portal/ikon.png' %}">
+  <link rel="stylesheet" href="{% static 'portal/portal.css' %}">
+</head>
+<body>
+<div class="login-side">
+  <div class="login-billede" style="--baggrund: url('{% static 'portal/baggrund.jpg' %}')">
+    <h1>Hold styr på lageret, hvor du end er.</h1>
+    <p>Opret varer, print QR-etiketter og følg med i, hvad der bliver taget fra hylderne.</p>
+  </div>
+  <div class="login-form">
+    <form method="post">{% csrf_token %}
+      <img src="{% static 'portal/ikon.png' %}" alt="">
+      <div>
+        <h1>Log ind</h1>
+        <p class="daempet">Admin-portalen til Lagerstyring</p>
+      </div>
+      {% if form.non_field_errors %}<div class="fejlboks">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="felt">
+        <label for="id_username">Brugernavn</label>
+        <input type="text" name="username" id="id_username" autofocus autocomplete="username" required value="{{ form.username.value|default:'' }}">
+      </div>
+      <div class="felt">
+        <label for="id_password">Adgangskode</label>
+        <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="knap primaer" type="submit" style="justify-content:center;padding:12px">Log ind</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<form {% if lager %}hx-post="{% url 'portal:lager_ret' lager.pk %}"{% else %}hx-post="{% url 'portal:lager_ny' %}"{% endif %} hx-target="#modal-indhold">
+  <div class="dialog-hoved">
+    <h2>{% if lager %}Ret {{ lager.navn }}{% else %}Nyt lager{% endif %}</h2>
+    <button type="button" class="luk" data-luk aria-label="Luk">{% include "portal/ikon.html" with navn="luk" %}</button>
+  </div>
+  <div class="dialog-krop">
+    <div class="felter">
+      {% include "portal/dele/felt.html" with f=form.navn hel=True %}
+      {% include "portal/dele/felt.html" with f=form.adresse %}
+      {% include "portal/dele/felt.html" with f=form.by %}
+      <div class="felt hel">
+        <label class="afkryds">{{ form.aktiv }} Lageret er aktivt</label>
+        <span class="hjaelp">Fjern fluebenet når lageret lukker. Det kan så ikke vælges til nye varer, men varerne bevares.</span>
+      </div>
+    </div>
+  </div>
+  <div class="dialog-fod">
+    {% if lager %}
+    <button type="button" class="knap fare" hx-post="{% url 'portal:lager_slet' lager.pk %}"
+            {% if lager.n_varer %}disabled title="Lageret har {{ lager.n_varer }} varer. Flyt dem først, eller luk lageret."{% endif %}
+            hx-confirm="Slet lageret {{ lager.navn }}?">{% include "portal/ikon.html" with navn="slet" %} Slet</button>
+    {% endif %}
+    <div class="hoejre-side">
+      <button type="button" class="knap" data-luk>Annullér</button>
+      <button type="submit" class="knap primaer">{% include "portal/ikon.html" with navn="tjek" %} {% if lager %}Gem{% else %}Opret lager{% endif %}</button>
+    </div>
+  </div>
+</form>

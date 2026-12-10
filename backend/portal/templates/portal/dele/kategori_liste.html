@@ -1,0 +1,17 @@
+<form class="inline-form" hx-post="{% url 'portal:kategorier' %}" hx-target="#kategori-liste">
+  <div class="felt">
+    {{ form.navn }}
+    {% for e in form.navn.errors %}<span class="fejl">{{ e }}</span>{% endfor %}
+  </div>
+  <button class="knap primaer" type="submit">{% include "portal/ikon.html" with navn="plus" %} Tilføj</button>
+</form>
+<table>
+  <thead><tr><th>Navn</th><th class="hoejre">Varer</th><th class="hoejre">Stk.</th><th style="width:180px"></th></tr></thead>
+  <tbody hx-target="closest tr" hx-swap="outerHTML">
+  {% for k in kategorier %}
+    {% include "portal/dele/kategori_raekke.html" %}
+  {% empty %}
+    <tr><td colspan="4"><div class="tom-tilstand">Ingen kategorier endnu.</div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>

@@ -1,0 +1,10 @@
+{% if q %}
+  {% for v in resultater %}
+    <a hx-get="{% url 'portal:vare_ret' v.pk %}" hx-target="#modal-indhold">
+      <span><b>{{ v.navn }}</b><br><span class="lille daempet">{{ v.lokation.navn|default:"Intet lager" }}{% if v.placering %} · {{ v.placering }}{% endif %} · <span class="mono">{{ v.kode }}</span></span></span>
+      <span class="chip {% if v.antal <= 0 %}roed{% elif v.antal <= 2 %}orange{% else %}blaa{% endif %}">{{ v.antal }} stk.</span>
+    </a>
+  {% empty %}
+    <div class="tom">Ingen varer matcher "{{ q }}".</div>
+  {% endfor %}
+{% endif %}

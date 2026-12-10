@@ -1,0 +1,64 @@
+{% load static %}<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titel %}Lagerstyring{% endblock %} · Lagerstyring</title>
+  <link rel="icon" href="{% static 'portal/ikon.png' %}">
+  <link rel="stylesheet" href="{% static 'portal/portal.css' %}">
+  <script src="{% static 'portal/htmx.min.js' %}" defer></script>
+  <script src="{% static 'portal/portal.js' %}" defer></script>
+  <meta name="htmx-config" content='{"defaultSwapStyle":"innerHTML","scrollIntoViewOnBoost":false}'>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' hx-indicator="#fremdrift">
+<div id="fremdrift"></div><i id="stille" hidden></i>
+<div class="ramme">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'portal:dashboard' %}">
+      <img src="{% static 'portal/ikon.png' %}" alt="">
+      <div><b>Lagerstyring</b><span>Admin-portal</span></div>
+    </a>
+    <nav class="nav">
+      <a href="{% url 'portal:dashboard' %}" class="{% if side == 'dashboard' %}aktiv{% endif %}">{% include "portal/ikon.html" with navn="hjem" %} Overblik</a>
+      <a href="{% url 'portal:varer' %}" class="{% if side == 'varer' %}aktiv{% endif %}">{% include "portal/ikon.html" with navn="kasse" %} Varer</a>
+      <a href="{% url 'portal:lagre' %}" class="{% if side == 'lagre' %}aktiv{% endif %}">{% include "portal/ikon.html" with navn="lager" %} Lagre</a>
+      <a href="{% url 'portal:kategorier' %}" class="{% if side == 'kategorier' %}aktiv{% endif %}">{% include "portal/ikon.html" with navn="tag" %} Kategorier</a>
+      <a href="{% url 'portal:udtag' %}" class="{% if side == 'udtag' %}aktiv{% endif %}">{% include "portal/ikon.html" with navn="udtag" %} Udtag</a>
+    </nav>
+    <div class="bund">
+      <div class="bruger">
+        <div class="avatar">{{ user.get_short_name|default:user.username|slice:":1" }}</div>
+        <div><b>{{ user.get_full_name|default:user.username }}</b><small>{% if user.is_superuser %}Administrator{% else %}Medarbejder{% endif %}</small></div>
+      </div>
+      <a href="{% url 'admin:index' %}">{% include "portal/ikon.html" with navn="gammel" %} Klassisk Django-admin</a>
+      <form method="post" action="{% url 'portal:logud' %}">{% csrf_token %}
+        <button type="submit">{% include "portal/ikon.html" with navn="logud" %} Log ud</button>
+      </form>
+    </div>
+  </aside>
+
+  <div class="hoved">
+    <header class="topbar">
+      <div class="soeg">
+        {% include "portal/ikon.html" with navn="soeg" %}
+        <input id="global-soeg" type="search" name="q" placeholder="Søg vare, kode, serienr. eller RMA-nr.   ( / )" autocomplete="off"
+               hx-get="{% url 'portal:soeg' %}" hx-trigger="input changed delay:200ms, focus"
+               hx-target="#soeg-resultater" hx-indicator="#stille">
+        <div id="soeg-resultater" class="soeg-resultater"></div>
+      </div>
+      <div class="handlinger">
+        <button class="knap primaer" hx-get="{% url 'portal:vare_ny' %}" hx-target="#modal-indhold">
+          {% include "portal/ikon.html" with navn="plus" %} Ny vare
+        </button>
+      </div>
+    </header>
+    <main class="indhold">
+      {% block indhold %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<dialog id="modal"><div id="modal-indhold"></div></dialog>
+<div id="beskeder">{% for m in messages %}<div class="besked">{{ m }}</div>{% endfor %}</div>
+</body>
+</html>

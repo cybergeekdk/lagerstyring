@@ -1,0 +1,20 @@
+{% for vare in varer %}
+<tr class="klikbar" hx-get="{% url 'portal:vare_ret' vare.pk %}" hx-target="#modal-indhold"
+    hx-trigger="click[!target.closest('.antal, .vaelg-celle')]">
+  <td class="vaelg-celle"><input type="checkbox" class="vaelg vaelg-vare" name="id" value="{{ vare.pk }}" form="valg-form" aria-label="Vælg {{ vare.navn }}"></td>
+  <td><div class="navn">{{ vare.navn }}</div><div class="under mono">{{ vare.kode }}</div></td>
+  <td class="skjul-mobil">{% if vare.lokation %}{{ vare.lokation.navn }}{% if not vare.lokation.aktiv %} <span class="chip graa">lukket</span>{% endif %}{% else %}<span class="daempet">–</span>{% endif %}</td>
+  <td class="skjul-mobil">{% if vare.kategori %}<span class="chip blaa">{{ vare.kategori.navn }}</span>{% else %}<span class="daempet">–</span>{% endif %}</td>
+  <td class="skjul-mobil">{{ vare.placering|default:"–" }}</td>
+  <td class="skjul-mobil lille">{% if vare.serienr %}<div>SN {{ vare.serienr }}</div>{% endif %}{% if vare.rmanr %}<div class="daempet">RMA {{ vare.rmanr }}</div>{% endif %}{% if not vare.serienr and not vare.rmanr %}<span class="daempet">–</span>{% endif %}</td>
+  <td class="hoejre">{% include "portal/dele/antal.html" %}</td>
+</tr>
+{% empty %}
+<tr><td colspan="7"><div class="tom-tilstand">{% include "portal/ikon.html" with navn="kasse" %}<div>Ingen varer matcher filteret.</div></div></td></tr>
+{% endfor %}
+{% if varer.has_next %}
+<tr id="flere-varer" hx-get="{% url 'portal:varer' %}{% querystring side=varer.next_page_number %}"
+    hx-trigger="revealed" hx-target="this" hx-swap="outerHTML">
+  <td colspan="7"><div class="indlaeser">Henter flere varer …</div></td>
+</tr>
+{% endif %}

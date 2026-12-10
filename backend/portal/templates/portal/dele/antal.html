@@ -1,0 +1,5 @@
+<div class="antal {% if vare.antal <= 0 %}udsolgt{% elif vare.antal <= lav_grænse %}lav{% endif %}{% if blink %} blink{% endif %}" hx-target="this" hx-swap="outerHTML">
+  <button type="button" hx-post="{% url 'portal:vare_antal' vare.pk %}" hx-vals='{"delta": -1}' title="Træk 1 fra" aria-label="Træk 1 fra">−</button>
+  <b>{{ vare.antal }}</b>
+  <button type="button" hx-post="{% url 'portal:vare_antal' vare.pk %}" hx-vals='{"delta": 1}' title="Læg 1 til" aria-label="Læg 1 til">+</button>
+</div>

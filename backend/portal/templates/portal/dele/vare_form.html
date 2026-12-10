@@ -1,0 +1,52 @@
+<form {% if vare %}hx-post="{% url 'portal:vare_ret' vare.pk %}"{% else %}hx-post="{% url 'portal:vare_ny' %}"{% endif %} hx-target="#modal-indhold">
+  <div class="dialog-hoved">
+    <div>
+      <h2>{% if vare %}{{ vare.navn }}{% else %}Ny vare{% endif %}</h2>
+      {% if vare %}<span class="lille daempet">Rettet {{ vare.opdateret|date:"j. b Y H:i" }} · oprettet {{ vare.oprettet|date:"j. b Y" }}</span>{% endif %}
+    </div>
+    <button type="button" class="luk" data-luk aria-label="Luk">{% include "portal/ikon.html" with navn="luk" %}</button>
+  </div>
+  <div class="dialog-krop">
+    {% if form.non_field_errors %}<div class="fejlboks">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="{% if vare %}vare-dialog{% endif %}">
+      <div class="felter">
+        {% include "portal/dele/felt.html" with f=form.navn hel=True %}
+        {% include "portal/dele/felt.html" with f=form.lokation %}
+        {% include "portal/dele/felt.html" with f=form.kategori %}
+        {% include "portal/dele/felt.html" with f=form.antal %}
+        {% include "portal/dele/felt.html" with f=form.placering %}
+        {% include "portal/dele/felt.html" with f=form.serienr %}
+        {% include "portal/dele/felt.html" with f=form.rmanr %}
+        {% include "portal/dele/felt.html" with f=form.beskrivelse hel=True %}
+      </div>
+      {% if vare %}
+      <aside>
+        <div class="qr-boks">
+          <img src="{% url 'portal:vare_qr' vare.pk %}" alt="QR-kode {{ vare.kode }}">
+          <span class="mono">{{ vare.kode }}</span>
+          <a class="knap lille" href="{% url 'portal:etiketter' %}?id={{ vare.pk }}" target="_blank">{% include "portal/ikon.html" with navn="printer" %} Print etiket</a>
+        </div>
+        <div class="mini-udtag">
+          <h3>Seneste udtag</h3>
+          {% for u in udtag %}
+            <div><span>{{ u.tidspunkt|date:"j. b H:i" }} · {{ u.bruger.username|default:"?" }}</span><b>−{{ u.antal }}</b></div>
+          {% empty %}
+            <p class="daempet">Ingen endnu.</p>
+          {% endfor %}
+          {% if udtag %}<a class="lille" href="{% url 'portal:udtag' %}?q={{ vare.kode }}">Se alle</a>{% endif %}
+        </div>
+      </aside>
+      {% endif %}
+    </div>
+  </div>
+  <div class="dialog-fod">
+    {% if vare %}
+    <button type="button" class="knap fare" hx-post="{% url 'portal:vare_slet' vare.pk %}"
+            hx-confirm="Slet {{ vare.navn }}? Udtag for varen slettes også.">{% include "portal/ikon.html" with navn="slet" %} Slet</button>
+    {% endif %}
+    <div class="hoejre-side">
+      <button type="button" class="knap" data-luk>Annullér</button>
+      <button type="submit" class="knap primaer">{% include "portal/ikon.html" with navn="tjek" %} {% if vare %}Gem ændringer{% else %}Opret vare{% endif %}</button>
+    </div>
+  </div>
+</form>

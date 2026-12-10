@@ -1,0 +1,12 @@
+<tr class="rediger" hx-target="this" hx-swap="outerHTML">
+  <td colspan="3">
+    <form id="kat-{{ k.pk }}" hx-post="{% url 'portal:kategori_ret' k.pk %}" hx-target="closest tr" hx-swap="outerHTML">
+      {{ form.navn }}
+      {% for e in form.navn.errors %}<span class="fejl lille">{{ e }}</span>{% endfor %}
+    </form>
+  </td>
+  <td class="hoejre">
+    <button class="knap lille primaer" type="submit" form="kat-{{ k.pk }}">Gem</button>
+    <button class="knap lille" hx-get="{% url 'portal:kategori_raekke' k.pk %}">Annullér</button>
+  </td>
+</tr>

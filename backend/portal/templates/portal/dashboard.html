@@ -1,0 +1,89 @@
+{% extends "portal/base.html" %}
+{% block titel %}Overblik{% endblock %}
+{% block indhold %}
+<div class="sidehoved">
+  <div>
+    <h1>God {% now "G" as time %}{% if time|add:0 < 10 %}morgen{% elif time|add:0 < 18 %}dag{% else %}aften{% endif %}, {{ user.first_name|default:user.username }}</h1>
+    <p>Her er status på lageret {% now "l j. F" %}.</p>
+  </div>
+  <a class="knap" href="{% url 'portal:etiketter' %}?status=paa_lager" target="_blank">{% include "portal/ikon.html" with navn="printer" %} Print alle QR-etiketter</a>
+</div>
+
+<section class="tal-raekke">
+  <a class="kort tal-kort" href="{% url 'portal:varer' %}">
+    <div class="boble blaa">{% include "portal/ikon.html" with navn="kasse" %}</div>
+    <div><b>{{ tal.varer }}</b><span>Varer</span></div>
+  </a>
+  <a class="kort tal-kort" href="{% url 'portal:varer' %}?status=paa_lager">
+    <div class="boble groen">{% include "portal/ikon.html" with navn="stk" %}</div>
+    <div><b>{{ tal.stk }}</b><span>Stk. på lager</span></div>
+  </a>
+  <a class="kort tal-kort" href="{% url 'portal:varer' %}?status=lav">
+    <div class="boble orange">{% include "portal/ikon.html" with navn="advarsel" %}</div>
+    <div><b>{{ tal.lav }}</b><span>Næsten udsolgt (≤ {{ lav_grænse }})</span></div>
+  </a>
+  <a class="kort tal-kort" href="{% url 'portal:varer' %}?status=udsolgt">
+    <div class="boble roed">{% include "portal/ikon.html" with navn="tom" %}</div>
+    <div><b>{{ tal.udsolgt }}</b><span>Udsolgt</span></div>
+  </a>
+  <a class="kort tal-kort" href="{% url 'portal:udtag' %}?periode=i_dag">
+    <div class="boble lilla">{% include "portal/ikon.html" with navn="udtag" %}</div>
+    <div><b>{{ tal.udtag_i_dag }}</b><span>Stk. taget i dag</span></div>
+  </a>
+</section>
+
+<div class="gitter-2">
+  <div class="stak">
+    <section class="kort tabel-kort">
+      <div class="kort-hoved" style="padding-bottom:14px">
+        <h2>Kræver opmærksomhed</h2>
+        <a class="lille" href="{% url 'portal:varer' %}?sort=antal">Se alle {% include "portal/ikon.html" with navn="pil" %}</a>
+      </div>
+      {% if opmærksomhed %}
+      <table>
+        <thead><tr><th>Vare</th><th class="skjul-mobil">Lager</th><th>Status</th><th class="hoejre">Antal</th></tr></thead>
+        <tbody>
+        {% for vare in opmærksomhed %}
+          <tr>
+            <td><a class="navn" href="#" hx-get="{% url 'portal:vare_ret' vare.pk %}" hx-target="#modal-indhold">{{ vare.navn }}</a>
+              <div class="under">{{ vare.placering|default:"Ingen placering" }}</div></td>
+            <td class="skjul-mobil">{{ vare.lokation.navn|default:"–" }}</td>
+            <td>{% if vare.antal <= 0 %}<span class="chip roed">Udsolgt</span>{% else %}<span class="chip orange">Næsten udsolgt</span>{% endif %}</td>
+            <td class="hoejre">{% include "portal/dele/antal.html" %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <div class="tom-tilstand">{% include "portal/ikon.html" with navn="tjek" %}<div>Alle varer er på lager. Godt gået!</div></div>
+      {% endif %}
+    </section>
+
+    <section class="kort">
+      <div class="kort-hoved"><h2>Lagre</h2><a class="lille" href="{% url 'portal:lagre' %}">Administrér {% include "portal/ikon.html" with navn="pil" %}</a></div>
+      <div class="kort-krop">
+        {% for l in lagre %}
+          <a class="lagerlinje" href="{% url 'portal:varer' %}?lager={{ l.pk }}" style="color:inherit;text-decoration:none">
+            <div><b>{{ l.navn }}</b> <small>{{ l.by }}</small></div>
+            <small>{{ l.n_varer }} varer · <b style="color:var(--tekst)">{{ l.stk }} stk.</b>{% if l.udsolgt %} · <span style="color:var(--roed)">{{ l.udsolgt }} udsolgt</span>{% endif %}</small>
+            <div class="bjaelke"><i style="width: {{ l.procent }}%"></i></div>
+          </a>
+        {% empty %}
+          <p class="daempet">Ingen lagre endnu. <a href="{% url 'portal:lagre' %}">Opret det første</a>.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <section class="kort">
+    <div class="kort-hoved">
+      <h2>Seneste udtag</h2>
+      <span class="live">Live</span>
+    </div>
+    <div class="kort-krop" hx-get="{% url 'portal:seneste_udtag' %}" hx-trigger="every 30s, varerOpdateret from:body" hx-indicator="#stille">
+      {% include "portal/dele/seneste_udtag.html" %}
+    </div>
+    <div style="padding:0 20px 18px"><a class="knap lille" href="{% url 'portal:udtag' %}">Se alle udtag</a></div>
+  </section>
+</div>
+{% endblock %}

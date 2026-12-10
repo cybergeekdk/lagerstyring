@@ -1,0 +1,6 @@
+<div class="felt{% if hel %} hel{% endif %}">
+  <label for="{{ f.id_for_label }}">{{ f.label }}</label>
+  {{ f }}
+  {% if f.help_text and not f.errors %}<span class="hjaelp">{{ f.help_text }}</span>{% endif %}
+  {% for e in f.errors %}<span class="fejl">{{ e }}</span>{% endfor %}
+</div>

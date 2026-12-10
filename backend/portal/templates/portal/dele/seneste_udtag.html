@@ -1,0 +1,14 @@
+<ul class="udtag-liste">
+{% for u in seneste %}
+  <li>
+    <div class="antal-boble">−{{ u.antal }}</div>
+    <div class="info">
+      <b>{{ u.vare.navn }}</b>
+      <span class="lille daempet">{{ u.bruger.get_full_name|default:u.bruger.username|default:"Ukendt bruger" }}{% if u.vare.lokation %} · {{ u.vare.lokation.navn }}{% endif %}</span>
+    </div>
+    <time datetime="{{ u.tidspunkt.isoformat }}" title="{{ u.tidspunkt|date:'j. F Y H:i' }}">{{ u.tidspunkt|timesince }} siden</time>
+  </li>
+{% empty %}
+  <li class="daempet">Ingen udtag endnu. Når nogen scanner en vare i appen, dukker det op her.</li>
+{% endfor %}
+</ul>

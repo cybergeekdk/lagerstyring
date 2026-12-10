@@ -1,0 +1,58 @@
+{% extends "portal/base.html" %}
+{% block titel %}Varer{% endblock %}
+{% block indhold %}
+<div class="sidehoved">
+  <div>
+    <h1>Varer</h1>
+    <p>Søg, ret antal med − og +, eller klik på en vare for at rette den.</p>
+  </div>
+  <button class="knap primaer" hx-get="{% url 'portal:vare_ny' %}" hx-target="#modal-indhold">{% include "portal/ikon.html" with navn="plus" %} Ny vare</button>
+</div>
+
+<section class="kort tabel-kort">
+  <form id="filter-form" class="filtre" method="get" action="{% url 'portal:varer' %}"
+        hx-get="{% url 'portal:varer' %}" hx-target="#vare-tabel" hx-push-url="true"
+        hx-trigger="input changed delay:250ms from:#filter-q, change">
+    <div class="soegefelt">
+      {% include "portal/ikon.html" with navn="soeg" %}
+      <input id="filter-q" type="search" name="q" value="{{ filtre.q }}" placeholder="Navn, kode, placering, serienr., RMA-nr. …" autocomplete="off">
+    </div>
+    <select name="lager" aria-label="Lager">
+      <option value="">Alle lagre</option>
+      {% for l in lagre %}<option value="{{ l.pk }}" {% if filtre.lager == l.pk|stringformat:"s" %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      <option value="ingen" {% if filtre.lager == "ingen" %}selected{% endif %}>Uden lager</option>
+    </select>
+    <select name="kategori" aria-label="Kategori">
+      <option value="">Alle kategorier</option>
+      {% for k in kategorier %}<option value="{{ k.pk }}" {% if filtre.kategori == k.pk|stringformat:"s" %}selected{% endif %}>{{ k.navn }}</option>{% endfor %}
+      <option value="ingen" {% if filtre.kategori == "ingen" %}selected{% endif %}>Uden kategori</option>
+    </select>
+    <div class="segment" role="radiogroup" aria-label="Status">
+      <label><input type="radio" name="status" value="" {% if not filtre.status %}checked{% endif %}>Alle</label>
+      <label><input type="radio" name="status" value="paa_lager" {% if filtre.status == "paa_lager" %}checked{% endif %}>På lager</label>
+      <label><input type="radio" name="status" value="lav" {% if filtre.status == "lav" %}checked{% endif %}>Næsten udsolgt</label>
+      <label><input type="radio" name="status" value="udsolgt" {% if filtre.status == "udsolgt" %}checked{% endif %}>Udsolgt</label>
+    </div>
+    <select name="sort" aria-label="Sortering" style="min-width:0">
+      <option value="navn">Sortér: navn</option>
+      <option value="antal" {% if filtre.sort == "antal" %}selected{% endif %}>Færrest først</option>
+      <option value="-antal" {% if filtre.sort == "-antal" %}selected{% endif %}>Flest først</option>
+      <option value="opdateret" {% if filtre.sort == "opdateret" %}selected{% endif %}>Senest rettet</option>
+    </select>
+    <button class="knap" type="button" onclick="window.open('{% url 'portal:etiketter' %}?' + new URLSearchParams(new FormData(this.form)), '_blank')" title="QR-etiketter til alle varer i visningen">
+      {% include "portal/ikon.html" with navn="printer" %} Etiketter
+    </button>
+  </form>
+
+  <form id="valg-form" method="get" action="{% url 'portal:etiketter' %}" target="_blank"></form>
+  <div id="valgbar" class="valgbar skjult">
+    <span><span data-antal>0</span> valgt</span>
+    <button class="knap lille primaer" type="submit" form="valg-form">{% include "portal/ikon.html" with navn="printer" %} Print QR-etiketter (PDF)</button>
+    <button class="knap lille" type="button" onclick="fravaelgAlle()">Fravælg</button>
+  </div>
+
+  <div id="vare-tabel" hx-get="{% url 'portal:varer' %}" hx-include="#filter-form" hx-trigger="varerOpdateret from:body" hx-target="this">
+    {% include "portal/dele/vare_tabel.html" %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "portal/base.html" %}
+{% block titel %}Lagre{% endblock %}
+{% block indhold %}
+<div class="sidehoved">
+  <div>
+    <h1>Lagre</h1>
+    <p>Hver vare ligger på ét lager. Lukker et lager, så markér det som lukket. Varer og historik bevares.</p>
+  </div>
+  <button class="knap primaer" hx-get="{% url 'portal:lager_ny' %}" hx-target="#modal-indhold">{% include "portal/ikon.html" with navn="plus" %} Nyt lager</button>
+</div>
+<div id="lager-gitter" class="lager-gitter" hx-get="{% url 'portal:lagre' %}" hx-trigger="lagreOpdateret from:body" hx-target="this">
+  {% include "portal/dele/lager_gitter.html" %}
+</div>
+{% endblock %}

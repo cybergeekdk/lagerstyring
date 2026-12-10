@@ -21,9 +21,23 @@ python manage.py createsuperuser  # din admin-bruger
 python manage.py runserver 0.0.0.0:8000
 ```
 
-Åbn http://localhost:8000/admin/ og log ind.
+Åbn http://localhost:8000/ og log ind med din admin-bruger. Du lander i den nye **admin-portal** (`/portal/`).
+Den klassiske Django-admin findes stadig på http://localhost:8000/admin/ (link nederst i portalens menu).
 
-### I admin
+### Admin-portalen
+Bygget med Django-templates og [htmx](https://htmx.org), så siderne opdaterer sig uden at genindlæse. Der er intet build-trin: htmx ligger i `backend/portal/static/portal/`.
+Kun brugere med "Administrationsadgang" (staff) kan logge ind. Almindelige app-brugere bliver afvist.
+
+- **Overblik:** antal varer og stk., næsten udsolgte (højst 2 stk.), udsolgte og stk. taget i dag. Listen "Kræver opmærksomhed" har − og + til at rette antal med det samme. "Seneste udtag" opdaterer sig selv hvert 30. sekund.
+- **Søg øverst** (tast `/`): find en vare på navn, kode, serienr., RMA-nr. eller placering, og klik for at åbne den.
+- **Varer:** søg mens du skriver, filtrér på lager, kategori og status, og sortér. Ret antal med − og +. Klik på en vare for at rette den i et vindue med QR-kode, "Print etiket" og seneste udtag. Markér varer og tryk "Print QR-etiketter (PDF)", eller tryk "Etiketter" for alle varer i den viste liste.
+- **Lagre:** et kort pr. lager med varer, stk. og udsolgte. Opret, ret og luk lagre. Et lager med varer kan ikke slettes.
+- **Kategorier:** tilføj, omdøb og slet direkte i listen.
+- **Udtag:** alle udtag med filter på vare, lager, bruger og periode. "Hent som CSV" giver en fil, der kan åbnes i Excel.
+
+Skærmbilleder: [screenshots/portal](screenshots/portal/).
+
+### I den klassiske Django-admin
 - **Lagerlokationer:** opret et lager for hver by under Lagerlokationer. De kan omdøbes når som helst. Lukker et lager, så fjern fluebenet i "Aktiv": det kan så ikke vælges til nye varer, men varerne og historikken bevares. Et lager med varer kan ikke slettes, før varerne er flyttet.
 - **Kategorier:** opret dem under Kategorier. Listen viser hvor mange varer der er i hver. Sletter du en kategori, beholdes varerne, de får bare ingen kategori.
 - **Varer → Tilføj vare:** skriv navn og antal, og vælg lager og evt. kategori, placering, serienr. og RMA-nr. Serienr. og RMA-nr. kan kun ændres her i admin, appen viser dem kun. RMA-nr. er tomt som standard. Koden til QR-koden laves automatisk, og QR-koden vises på varen når den er gemt.
