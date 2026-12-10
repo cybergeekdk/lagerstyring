@@ -185,3 +185,71 @@ export async function hentLokationer(session: Session): Promise<Lokation[]> {
   if (!Array.isArray(data)) throw new Error(FORKERT_SERVER);
   return data as Lokation[];
 }
+
+export type RmaLinje = { produktnavn: string; kode: string; serienr: string; antal: number };
+
+export type RmaSag = {
+  id: number;
+  nummer: string;
+  sted: string;
+  lokation: string;
+  lokation_id: number | null;
+  beskrivelse: string;
+  status: 'ny' | 'sendt' | 'afsluttet';
+  status_tekst: string;
+  leverandoer_rmanr: string;
+  oprettet: string;
+  linjer: RmaLinje[];
+};
+
+export type NyRmaSag = {
+  klient_id: string;
+  sted: string;
+  lokation_id: number | null;
+  beskrivelse: string;
+  linjer: { kode?: string; produktnavn: string; serienr: string; antal: number }[];
+};
+
+/** Brugerens egne RMA-sager, nyeste først. */
+export async function hentRmaSager(session: Session): Promise<RmaSag[]> {
+  let svar: Response;
+  try {
+    svar = await fetch(`${session.server}/api/rma/`, { headers: auth(session) });
+  } catch {
+    throw new IngenForbindelse('Ingen forbindelse til serveren.');
+  }
+  if (svar.status === 401 || svar.status === 403) throw new IkkeLoggetInd('Log ind igen.');
+  if (svar.status === 404) throw new Error('Serveren kender ikke RMA-sager endnu. Opdatér serveren.');
+  if (!svar.ok) throw new Error(`Serveren svarede med fejl ${svar.status}.`);
+  const data = await laesJson(svar);
+  if (!Array.isArray(data)) throw new Error(FORKERT_SERVER);
+  return data as RmaSag[];
+}
+
+/** Opretter en RMA-sag. Samme klient_id kan sendes igen uden at give en dobbelt sag. */
+export async function opretRmaSag(session: Session, sag: NyRmaSag): Promise<RmaSag> {
+  let svar: Response;
+  try {
+    svar = await fetch(`${session.server}/api/rma/`, {
+      method: 'POST',
+      headers: { ...auth(session), 'Content-Type': 'application/json' },
+      body: JSON.stringify(sag),
+    });
+  } catch {
+    throw new IngenForbindelse('Ingen forbindelse til serveren. Prøv igen, når der er net.');
+  }
+  if (svar.status === 401 || svar.status === 403) throw new IkkeLoggetInd('Log ind igen.');
+  if (svar.status === 404) throw new Error('Serveren kender ikke RMA-sager endnu. Opdatér serveren.');
+  const data = await laesJson(svar);
+  if (svar.ok) return data as RmaSag;
+  if (svar.status === 400) throw new Error('Sagen blev afvist: ' + fejlTekst(data));
+  throw new Error(`Serveren svarede med fejl ${svar.status}.`);
+}
+
+function fejlTekst(data: any): string {
+  if (!data || typeof data !== 'object') return 'ukendt fejl';
+  return Object.values(data)
+    .flat(3)
+    .map((v) => (typeof v === 'string' ? v : JSON.stringify(v)))
+    .join(' ');
+}

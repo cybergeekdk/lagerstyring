@@ -5,8 +5,14 @@ from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from .models import Lokation, Udtag, Vare
-from .serializers import LokationSerializer, UdtagInputSerializer, VareSerializer
+from .models import Lokation, RMALinje, RMASag, Udtag, Vare
+from .serializers import (
+    LokationSerializer,
+    RMASagInputSerializer,
+    RMASagSerializer,
+    UdtagInputSerializer,
+    VareSerializer,
+)
 
 
 @api_view(["GET"])
@@ -91,3 +97,46 @@ def mig(request):
             ],
         }
     )
+
+
+def rma_qs():
+    return RMASag.objects.select_related("lokation", "oprettet_af").prefetch_related(
+        "linjer__vare"
+    )
+
+
+@api_view(["GET", "POST"])
+def rma(request):
+    """GET: brugerens egne RMA-sager. POST: opret en ny sag med en eller flere varer.
+
+    Samme klient_id to gange giver den allerede oprettede sag, så telefonen trygt kan sende igen.
+    """
+    if request.method == "GET":
+        sager = rma_qs().filter(oprettet_af=request.user)[:50]
+        return Response(RMASagSerializer(sager, many=True).data)
+
+    ind = RMASagInputSerializer(data=request.data)
+    ind.is_valid(raise_exception=True)
+    d = ind.validated_data
+    with transaction.atomic():
+        sag = RMASag.objects.filter(klient_id=d["klient_id"]).first()
+        if sag:
+            return Response(RMASagSerializer(sag).data)
+        sag = RMASag.objects.create(
+            klient_id=d["klient_id"],
+            sted=d["sted"].strip(),
+            lokation_id=d.get("lokation_id"),
+            beskrivelse=d["beskrivelse"].strip(),
+            oprettet_af=request.user,
+        )
+        RMALinje.objects.bulk_create(
+            RMALinje(
+                sag=sag,
+                vare=l["vare"],
+                produktnavn=l["produktnavn"],
+                serienr=(l.get("serienr") or "").strip(),
+                antal=l["antal"],
+            )
+            for l in d["linjer"]
+        )
+    return Response(RMASagSerializer(rma_qs().get(pk=sag.pk)).data, status=status.HTTP_201_CREATED)

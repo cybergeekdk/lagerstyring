@@ -25,6 +25,7 @@
           <img src="{% url 'portal:vare_qr' vare.pk %}" alt="QR-kode {{ vare.kode }}">
           <span class="mono">{{ vare.kode }}</span>
           <a class="knap lille" href="{% url 'portal:etiketter' %}?id={{ vare.pk }}" target="_blank">{% include "portal/ikon.html" with navn="printer" %} Print etiket</a>
+          <button type="button" class="knap lille" style="margin-top:8px" hx-get="{% url 'portal:rma_ny' %}?vare={{ vare.pk }}" hx-target="#modal-indhold">{% include "portal/ikon.html" with navn="rma" %} Opret RMA-sag</button>
         </div>
         <div class="mini-udtag">
           <h3>Seneste udtag</h3>

@@ -10,4 +10,5 @@ urlpatterns = [
     path("varer/", views.alle_varer, name="alle-varer"),
     path("varer/<str:kode>/", views.vare_efter_kode, name="vare-efter-kode"),
     path("udtag/", views.udtag, name="udtag"),
+    path("rma/", views.rma, name="rma"),
 ]

@@ -34,6 +34,7 @@ Kun brugere med "Administrationsadgang" (staff) kan logge ind. Almindelige app-b
 - **Lagre:** et kort pr. lager med varer, stk. og udsolgte. Opret, ret og luk lagre. Et lager med varer kan ikke slettes.
 - **Kategorier:** tilføj, omdøb og slet direkte i listen.
 - **Udtag:** alle udtag med filter på vare, lager, bruger og periode. "Hent som CSV" giver en fil, der kan åbnes i Excel.
+- **RMA-sager:** fejlmeldte varer der skal retur. En sag har *hvor fejlen er sket*, lager, en beskrivelse af fejlen og en eller flere varer (produkt, serienr. og antal). Opret med "Ny RMA-sag" øverst, eller "Opret RMA-sag" i en vares vindue. Vælg varen fra listen for at koble den til lageret, eller skriv et produktnavn. Klik på en sag for at ændre status (Ny, Sendt retur, Afsluttet) og skrive leverandørens RMA-nr. En RMA-sag ændrer ikke antal på lager.
 
 Skærmbilleder: [screenshots/portal](screenshots/portal/).
 
@@ -73,6 +74,7 @@ Log ind i appen med:
 - Hvis serveren afviser et udtag (fx ikke nok på lager), vises det øverst i appen.
 - **Mit lager:** vælg dit lager under Menu → Mit lager. Varelisten viser så dit lager, og appen advarer, hvis du scanner en vare fra et andet lager.
 - **Varer**-fanen viser alle varer med antal. Vælg lager og kategori med knapperne øverst, eller søg efter navn, kategori, kode, placering, serienr. eller RMA-nr.
+- **RMA**-fanen (eller "Opret RMA-sag" på Hjem): opret en RMA-sag med hvor fejlen er sket, en beskrivelse og de defekte varer. Varer tilføjes ved at scanne dem, søge dem frem eller skrive et produktnavn ("+ Andet"). Fanen viser også dine egne sager og deres status. Det kræver net at oprette en sag.
 - **Menu**-fanen har **Bruger** (dine oplysninger, dine seneste udtag og "Log ud"), **Hjælp** og **Om** (version og server).
 
 I admin kan du se alle udtag under **Udtag**, og de seneste udtag på hver vare.
@@ -89,6 +91,8 @@ Alle kald undtagen login kræver headeren `Authorization: Token <token>`.
 | GET | `/api/varer/<kode>/` | Varen med koden (navn, lokation, kategori, antal, placering, serienr, rmanr, beskrivelse) eller 404 |
 | POST | `/api/udtag/` | `{"kode", "antal", "klient_id", "tidspunkt"?}` trækker fra lageret. Samme `klient_id` tælles kun én gang. 409 hvis der ikke er nok |
 | GET | `/api/mig/` | Hvem er logget ind |
+| GET | `/api/rma/` | Dine egne RMA-sager med varer og status |
+| POST | `/api/rma/` | `{"klient_id", "sted", "lokation_id"?, "beskrivelse", "linjer": [{"kode"?, "produktnavn"?, "serienr"?, "antal"}]}` opretter en RMA-sag. Samme `klient_id` giver den samme sag |
 
 ## Tests
 

@@ -1,0 +1,16 @@
+{% for sag in sager %}
+<tr class="klikbar" hx-get="{% url 'portal:rma_ret' sag.pk %}" hx-target="#modal-indhold">
+  <td><div class="navn mono">{{ sag.nummer }}</div><div class="under">{{ sag.oprettet|date:"j. b Y H:i" }}</div></td>
+  <td><div class="navn">{{ sag.sted }}</div><div class="under">{{ sag.lokation.navn|default:"Intet lager" }}{% if sag.leverandoer_rmanr %} · Lev. RMA {{ sag.leverandoer_rmanr }}{% endif %}</div></td>
+  <td class="lille">{% for l in sag.linjer.all %}<div>{{ l.antal }} × {{ l.produktnavn }}{% if l.serienr %} <span class="daempet">SN {{ l.serienr }}</span>{% endif %}</div>{% endfor %}</td>
+  <td class="skjul-mobil">{{ sag.oprettet_af.get_full_name|default:sag.oprettet_af.username|default:"–" }}</td>
+  <td><span class="chip {% if sag.status == 'ny' %}orange{% elif sag.status == 'sendt' %}blaa{% else %}groen{% endif %}">{{ sag.get_status_display }}</span></td>
+</tr>
+{% empty %}
+<tr><td colspan="5"><div class="tom-tilstand">{% include "portal/ikon.html" with navn="rma" %}<div>Ingen RMA-sager matcher.</div></div></td></tr>
+{% endfor %}
+{% if sager.has_next %}
+<tr id="flere-rma" hx-get="{% url 'portal:rma' %}{% querystring side=sager.next_page_number %}" hx-trigger="revealed" hx-target="this" hx-swap="outerHTML">
+  <td colspan="5"><div class="indlaeser">Henter flere …</div></td>
+</tr>
+{% endif %}

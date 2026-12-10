@@ -1,0 +1,6 @@
+<tr class="rma-linje">
+  <td>{% for h in f.hidden_fields %}{{ h }}{% endfor %}<span hidden>{{ f.DELETE }}</span>{{ f.produkt }}{% for e in f.produkt.errors %}<span class="fejl">{{ e }}</span>{% endfor %}</td>
+  <td>{{ f.serienr }}{% for e in f.serienr.errors %}<span class="fejl">{{ e }}</span>{% endfor %}</td>
+  <td>{{ f.antal }}{% for e in f.antal.errors %}<span class="fejl">{{ e }}</span>{% endfor %}</td>
+  <td><button type="button" class="knap lille ikon-knap" data-fjern-linje aria-label="Fjern linje" title="Fjern">{% include "portal/ikon.html" with navn="luk" %}</button></td>
+</tr>

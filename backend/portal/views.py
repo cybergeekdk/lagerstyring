@@ -14,6 +14,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, F, Max, Q, Sum
 from django.db.models.deletion import ProtectedError
 from django.db.models.functions import Coalesce, Greatest
@@ -22,10 +23,10 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from lager.models import Kategori, Lokation, Udtag, Vare
+from lager.models import Kategori, Lokation, RMASag, Udtag, Vare
 from lager.qr import etiketter_pdf, qr_png
 
-from .forms import KategoriForm, LokationForm, VareForm
+from .forms import KategoriForm, LokationForm, RMALinjer, RMASagForm, VareForm, vare_tekst
 
 LAV_GRÆNSE = 2  # samme grænse som "næsten udsolgt" i appen
 PR_SIDE = 50
@@ -85,6 +86,7 @@ def dashboard(request):
         lav=Count("id", filter=Q(antal__gt=0, antal__lte=LAV_GRÆNSE)),
     )
     i_dag = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
+    tal["rma_aabne"] = RMASag.objects.exclude(status=RMASag.Status.AFSLUTTET).count()
     tal["udtag_i_dag"] = Udtag.objects.filter(tidspunkt__gte=i_dag).aggregate(
         n=Coalesce(Sum("antal"), 0)
     )["n"]
@@ -467,3 +469,99 @@ def udtag_csv(request):
             ]
         )
     return svar
+
+
+# ---------------------------------------------------------------- RMA-sager
+
+
+def filtrer_rma(request):
+    g = request.GET
+    qs = RMASag.objects.select_related("lokation", "oprettet_af").prefetch_related("linjer")
+    q = g.get("q", "").strip()
+    if q:
+        nr = q.upper().removeprefix("RMA-").removeprefix("RMA").strip()
+        f = (
+            Q(sted__icontains=q)
+            | Q(beskrivelse__icontains=q)
+            | Q(leverandoer_rmanr__icontains=q)
+            | Q(linjer__produktnavn__icontains=q)
+            | Q(linjer__serienr__icontains=q)
+            | Q(linjer__vare__kode__iexact=q)
+        )
+        if nr.isdigit():
+            f |= Q(pk=int(nr))
+        qs = qs.filter(f).distinct()
+    if g.get("status") == "aaben":
+        qs = qs.exclude(status=RMASag.Status.AFSLUTTET)
+    elif g.get("status") in RMASag.Status.values:
+        qs = qs.filter(status=g["status"])
+    if g.get("lager"):
+        qs = qs.filter(lokation_id=g["lager"])
+    return qs
+
+
+@kun_staff
+@require_GET
+def rma(request):
+    side = Paginator(filtrer_rma(request), PR_SIDE).get_page(request.GET.get("side"))
+    ctx = {"side": "rma", "sager": side, "antal_fundet": side.paginator.count}
+    mål = request.headers.get("HX-Target")
+    if er_htmx(request) and mål == "flere-rma":
+        return render(request, "portal/dele/rma_raekker.html", ctx)
+    if er_htmx(request) and mål == "rma-tabel":
+        return render(request, "portal/dele/rma_tabel.html", ctx)
+    ctx.update(lagre=Lokation.objects.all(), statusser=RMASag.Status.choices, filtre=request.GET)
+    return render(request, "portal/rma.html", ctx)
+
+
+def rma_dialog(request, sag):
+    """Fælles for ny og ret: sagen plus dens varelinjer (formset)."""
+    form = RMASagForm(request.POST or None, instance=sag, prefix="sag")
+    linjer = RMALinjer(request.POST or None, instance=sag, prefix="linje")
+    if request.method == "POST" and form.is_valid() and linjer.is_valid():
+        ny = sag.pk is None
+        with transaction.atomic():
+            if ny:
+                form.instance.oprettet_af = request.user
+            sag = form.save()
+            linjer.instance = sag
+            linjer.save()
+        tekst = f"{sag.nummer} er oprettet" if ny else f"{sag.nummer} er gemt"
+        return tomt_svar(besked=tekst, luk=True, rmaOpdateret=True)
+    if request.method == "GET" and sag.pk is None and request.GET.get("vare"):
+        # Startet fra en vare: udfyld første linje og lageret
+        vare = Vare.objects.filter(pk=request.GET["vare"]).first()
+        if vare:
+            linjer = RMALinjer(
+                instance=sag, prefix="linje", initial=[{"produkt": vare_tekst(vare), "antal": 1}]
+            )
+            form = RMASagForm(instance=sag, prefix="sag", initial={"lokation": vare.lokation_id})
+    return render(
+        request,
+        "portal/dele/rma_form.html",
+        {
+            "form": form,
+            "linjer": linjer,
+            "sag": sag if sag.pk else None,
+            "vareliste": Vare.objects.select_related("lokation").order_by("navn"),
+        },
+    )
+
+
+@kun_staff
+def rma_ny(request):
+    return rma_dialog(request, RMASag())
+
+
+@kun_staff
+def rma_ret(request, pk):
+    return rma_dialog(request, get_object_or_404(RMASag, pk=pk))
+
+
+@kun_staff
+@require_POST
+def rma_slet(request, pk):
+    sag = get_object_or_404(RMASag, pk=pk)
+    nummer = sag.nummer
+    sag.delete()
+    return tomt_svar(besked=f"{nummer} er slettet", luk=True, rmaOpdateret=True)
