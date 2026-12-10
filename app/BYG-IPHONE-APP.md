@@ -65,6 +65,28 @@ Efter `git pull` med ændringer i `app.json` eller nye pakker: kør
 Til test virker **Expo Go** stadig gratis og uden udløb: kør `npx expo start` og scan
 QR-koden. Appen kører så kun, mens computeren kører `expo start`.
 
+### Fejlfinding
+
+**"codesign vil have adgang til nøglen …" igen og igen**
+Mac'en spørger efter din adgangskode for hver fil. Giv codesign fast adgang til nøglen ved at køre dette i Terminal:
+
+```bash
+security set-key-partition-list -S apple-tool:,apple:,codesign: -s ~/Library/Keychains/login.keychain-db
+```
+
+Indtast Mac'ens adgangskode, når den spørger, og byg igen.
+
+**"ApplicationVerificationFailed" ved installation**
+Appen er ikke signeret med et team, som telefonen kender. I Xcode → Lagerstyring →
+Signing & Capabilities skal Team være dit **Personal Team**. Bundle Identifier skal
+være unik for dig, fx `dk.michaelmadsen.lagerstyring`. Ret den også i `app.json`
+(`ios.bundleIdentifier`), så den ikke springer tilbage ved næste `prebuild`.
+
+**"Operation not permitted" (EPERM) i "Bundle React Native code and images"**
+Det skyldes Xcodes "User Script Sandboxing". Projektet slår det nu selv fra, når du kører
+`npx expo prebuild --platform ios --clean`. Ellers kan du gøre det i Xcode → Lagerstyring →
+Build Settings → søg "sandboxing" → **User Script Sandboxing = No**.
+
 ---
 
 ## Udvalgte telefoner uden App Store (kræver Apple Developer-konto)
